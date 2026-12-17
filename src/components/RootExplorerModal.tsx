@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { X, Layers } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { X, Layers, BookOpen } from 'lucide-react';
 import { RootDetail } from '../types/quran';
 import { fetchRootDetails } from '../services/api';
 import { loadQcfPageFont, getQcfFontFamily } from '../utils/qcfFontLoader';
@@ -11,34 +11,155 @@ interface RootExplorerModalProps {
   onJumpToAyah: (surahId: number, ayahNumber: number) => void;
 }
 
+interface RootOccurrenceGlossItem {
+  translation_ur?: string | null;
+  translation_en?: string | null;
+  word_translation_ur?: string | null;
+  word_translation_en?: string | null;
+  count?: number;
+}
+
+interface RootMetadataShape {
+  root?: string;
+  root_arabic?: string;
+  meanings_ur?: string | null;
+  meanings_en?: string | null;
+  attested_meanings_ur?: string | null;
+  attested_meanings_en?: string | null;
+  meanings_source?: 'attested_wbw' | 'lexicon' | null;
+  occurrences_count?: number;
+}
+
+type RootDetailExtended = Omit<RootDetail, 'root'> & {
+  root?: string | RootMetadataShape;
+  occurrences?: RootOccurrenceGlossItem[];
+  attested_glosses?: RootOccurrenceGlossItem[];
+};
+
+interface AttestedGlossPill {
+  ur: string;
+  en: string;
+  freq: number;
+}
+
+function deriveTopAttestedGlosses(data: RootDetailExtended | null): AttestedGlossPill[] {
+  if (!data) return [];
+
+  const candidates: RootOccurrenceGlossItem[] = [];
+  if (Array.isArray(data.attested_glosses)) {
+    candidates.push(...data.attested_glosses);
+  }
+  if (Array.isArray(data.occurrences)) {
+    candidates.push(...data.occurrences);
+  }
+  if (candidates.length === 0 && Array.isArray(data.verses)) {
+    candidates.push(...(data.verses as unknown as RootOccurrenceGlossItem[]));
+  }
+
+  const map = new Map<string, AttestedGlossPill>();
+  for (const att of candidates) {
+    if (!att) continue;
+    const ur = (att.translation_ur ?? att.word_translation_ur ?? '').trim();
+    const en = (att.translation_en ?? att.word_translation_en ?? '').trim();
+    if (!ur && !en) continue;
+
+    const key = `${ur.toLowerCase()}||${en.toLowerCase()}`;
+    const weight = typeof att.count === 'number' && att.count > 0 ? att.count : 1;
+    const existing = map.get(key);
+    if (existing) {
+      existing.freq += weight;
+    } else {
+      map.set(key, { ur, en, freq: weight });
+    }
+  }
+
+  return Array.from(map.values())
+    .sort((a, b) => b.freq - a.freq)
+    .slice(0, 10);
+}
+
 export const RootExplorerModal: React.FC<RootExplorerModalProps> = ({
   root,
   onClose,
   onJumpToAyah
 }) => {
-  const [data, setData] = useState<RootDetail | null>(null);
+  const [data, setData] = useState<RootDetailExtended | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!root) return;
+    if (!root) {
+      setData(null);
+      return;
+    }
+    let isCancelled = false;
     setLoading(true);
+    setData(null);
+
     fetchRootDetails(root)
       .then(res => {
-        setData(res);
+        if (isCancelled) return;
+        const extended = res as unknown as RootDetailExtended;
+        setData(extended);
         setLoading(false);
-        if (res?.verses) {
+        if (extended?.verses) {
           const uniquePages = new Set<number>();
-          for (const v of res.verses) {
+          for (const v of extended.verses) {
             if (v.page_madani) uniquePages.add(v.page_madani);
           }
           uniquePages.forEach(p => loadQcfPageFont(p, false));
         }
       })
       .catch(err => {
+        if (isCancelled) return;
         console.error(err);
         setLoading(false);
       });
+
+    return () => {
+      isCancelled = true;
+    };
   }, [root]);
+
+  const rootMeta: RootMetadataShape | null = useMemo(() => {
+    if (!data) return null;
+    if (typeof data.root === 'object' && data.root !== null) {
+      return data.root;
+    }
+    return {
+      root: typeof data.root === 'string' ? data.root : undefined,
+      root_arabic: data.root_arabic,
+      meanings_ur: data.meanings_ur,
+      meanings_en: data.meanings_en,
+      occurrences_count: data.occurrences_count
+    };
+  }, [data]);
+
+  const meaningsUr = (
+    rootMeta?.meanings_ur ??
+    rootMeta?.attested_meanings_ur ??
+    data?.meanings_ur ??
+    ''
+  ).trim();
+  const meaningsEn = (
+    rootMeta?.meanings_en ??
+    rootMeta?.attested_meanings_en ??
+    data?.meanings_en ??
+    ''
+  ).trim();
+  const hasExplicitMeanings = meaningsUr.length > 0 || meaningsEn.length > 0;
+  const isAttestedFromWbw = rootMeta?.meanings_source === 'attested_wbw';
+
+  const attestedGlosses = useMemo(
+    () => (hasExplicitMeanings ? [] : deriveTopAttestedGlosses(data)),
+    [hasExplicitMeanings, data]
+  );
+
+  const totalOccurrences =
+    rootMeta?.occurrences_count ??
+    data?.occurrences_count ??
+    data?.occurrences?.length ??
+    data?.verses?.length ??
+    0;
 
   if (!root) return null;
 
@@ -94,11 +215,64 @@ export const RootExplorerModal: React.FC<RootExplorerModalProps> = ({
                     قرآن پاک میں کل تکرار (Total Occurrences)
                   </div>
                   <div className="text-2xl font-bold text-[#0e7490] dark:text-[#2ca4ab] mt-1 font-ibm">
-                    <span className="font-app">{data.occurrences_count || data.verses?.length || 0}</span> مرتبہ
+                    <span className="font-app">{totalOccurrences}</span> مرتبہ
                   </div>
                 </div>
                 <Layers className="w-8 h-8 text-[#2ca4ab]/40" />
               </div>
+
+              {/* Root Meanings or Top Attested Quranic Glosses (never show empty/broken fields) */}
+              {hasExplicitMeanings ? (
+                <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800 space-y-2">
+                  <div className="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300">
+                    <BookOpen className="w-4 h-4 text-[#0e7490] dark:text-[#2ca4ab]" />
+                    <span>
+                      {isAttestedFromWbw
+                        ? 'قرآنی معانی / Attested Quranic Glosses'
+                        : 'بنیادی معانی (Root Meanings)'}
+                    </span>
+                  </div>
+                  {meaningsUr && (
+                    <p className="text-sm font-semibold text-slate-800 dark:text-slate-100 leading-relaxed">
+                      {meaningsUr}
+                    </p>
+                  )}
+                  {meaningsEn && (
+                    <p dir="ltr" className="text-xs text-slate-600 dark:text-slate-300 font-app text-left">
+                      {meaningsEn}
+                    </p>
+                  )}
+                </div>
+              ) : attestedGlosses.length > 0 ? (
+                <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800 space-y-2.5">
+                  <div className="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300">
+                    <BookOpen className="w-4 h-4 text-[#0e7490] dark:text-[#2ca4ab]" />
+                    <span>قرآنی معانی / Attested Quranic Glosses</span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {attestedGlosses.map((g, idx) => (
+                      <div
+                        key={`${g.ur}-${g.en}-${idx}`}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-[#2ca4ab]/30 bg-white dark:bg-slate-900 text-xs shadow-sm"
+                      >
+                        {g.ur && (
+                          <span className="font-semibold text-slate-800 dark:text-slate-100 font-ibm">
+                            {g.ur}
+                          </span>
+                        )}
+                        {g.ur && g.en && (
+                          <span className="text-slate-300 dark:text-slate-600">•</span>
+                        )}
+                        {g.en && (
+                          <span dir="ltr" className="text-slate-600 dark:text-slate-300 font-app">
+                            {g.en}
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
 
               {/* Verses Concordance List */}
               <div>

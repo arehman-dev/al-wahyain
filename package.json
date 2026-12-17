@@ -25,7 +25,8 @@
     "preview": "vite preview",
     "desktop:start": "npm run build && electron .",
     "desktop:pack": "npm run build && electron-builder --dir",
-    "desktop:build": "npm run build && electron-builder"
+    "desktop:build": "npm run build && electron-builder",
+    "db:export-public": "node scripts/export_redistributable_db.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.61.0",

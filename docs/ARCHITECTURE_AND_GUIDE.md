@@ -25,6 +25,9 @@ This document is the authoritative technical reference for **Al-Wahyain**. Every
 │             BACKEND ENGINE (server/index.mjs — node:http + node:sqlite)    │
 │  • Zero external runtime frameworks (built-in node:http, node:crypto,      │
 │    node:sqlite DatabaseSync)                                               │
+│  • Modular composition: server/config.mjs, server/dbContext.mjs,           │
+│    server/httpUtils.mjs, server/routes/{integrity,assets,quranContent,     │
+│    morphologySearch,user}Routes.mjs                                        │
 │  • Startup SHA-256 Verification Gate against manifests/raw.sha256          │
 │                                                                            │
 │  ┌───────────────────────┐  ┌─────────────────────────┐  ┌──────────────┐  │
@@ -54,13 +57,19 @@ Standard OpenType Arabic shaping cannot guarantee line-for-line glyph identity w
 1. **604 Dedicated Page Font Files**:
    - **Standard Mushaf (`QCF V2`)**: `public/fonts/qcf_v2/p1.woff2` – `p604.woff2` (registered dynamically as `@font-face` family `'p{page}-v2'`).
    - **Color Tajweed (`QCF V4 COLRv1`)**: Served via `/api/fonts/qcf_v4/p{1..604}.woff2` and cached locally in `public/fonts/qcf_v4/p{1..604}.woff2` (registered as `'p{page}-v4'`).
-2. **Database Coordinates**:
+2. **Database & Line Coordinates (`pageData.lines` `1..15`)**:
    - `words` stores `page_number` (`1..604`), `line_number` (`1..15`), `code_v2` (word glyph), and `end_code_v2`.
    - `ayahs` stores `page_madani` (`1..604`) and `end_code_v2` (ornate verse-end glyph).
+   - `GET /api/page/:number` returns `lines` keyed `1..15`, and [`src/components/MushafSinglePage.tsx`](../src/components/MushafSinglePage.tsx) renders each Madani line slot (`1..15`) line-for-line with inline Surah banners and ayah-end ornaments.
 3. **Dynamic Injection & Preloading**:
    - [`src/utils/qcfFontLoader.ts`](../src/utils/qcfFontLoader.ts) injects `@font-face` declarations on demand and preloads `page - 1` and `page + 1` for instant page turns.
-4. **Honest Layout Metadata Scope**:
-   - [`src/utils/mushafLayout.ts`](../src/utils/mushafLayout.ts) provides all 7 Manzil mappings (`getManzilForSurah`) and all 15 classical *Sajdah Tilawat* verses (`SAJDAH_AYAHS`), alongside seeded Ruku (`RUKU_END_AYAHS` for Surahs 1, 2, 3, 4, 55, 56, 57) and Hizb/Quarter markers (`QUARTER_AYAHS`).
+4. **Canonical 114-Surah Layout Metadata**:
+   - [`raw/tanzil/2026-12-16/quran-data.xml`](../raw/tanzil/2026-12-16/quran-data.xml) (pinned in `manifests/raw.sha256`) provides canonical Tanzil Metadata v1.0 boundaries across all 114 Surahs: `556` `<ruku>`, `240` `<quarter>` (Hizb quarters), `30` `<juz>`, `15` `<sajda>`, `7` `<manzil>`, and `604` `<page>` markers.
+   - [`src/utils/mushafLayout.ts`](../src/utils/mushafLayout.ts) surfaces complete 114-Surah mappings (`RUKU_END_AYAHS`, `QUARTER_AYAHS`, `SAJDAH_AYAHS`, `SURAH_NAMES_AR`, `SURAH_AYAH_COUNTS`, `getManzilForSurah`), and [`src/utils/juzMapping.ts`](../src/utils/juzMapping.ts) derives `JUZ_START_PAGES` (`30` Juz page boundaries) verified against `ayahs.page_madani`.
+
+### 2.3 Modular Frontend Structure
+- **Study Shell, Hooks & App Hosts**: [`src/App.tsx`](../src/App.tsx) composes focused state/navigation hooks under [`src/hooks/`](../src/hooks/) (`useStudyPreferences.ts`, `useQuranData.ts`, `useStudyAnnotations.ts`, `useStudyDialogs.ts`, `useKeyboardNavigation.ts`) and host components under [`src/components/app/`](../src/components/app/) (`AppStudyViews.tsx`, `AppModalsHost.tsx`) to coordinate the four study modes (`MushafView.tsx`, `TranslationView.tsx`, `MorphologyView.tsx`, `TafsirView.tsx`).
+- **Modular Settings & Provenance Sidebar**: [`src/components/SidebarDrawer.tsx`](../src/components/SidebarDrawer.tsx) composes focused tab panels under [`src/components/sidebar/`](../src/components/sidebar/) (`SidebarSettingsTab.tsx`, `SidebarDocsTab.tsx`, `SidebarVerificationTab.tsx`, `SidebarAboutSourcesTab.tsx`, `SidebarShortcutsTab.tsx`, `SidebarAudioOfflineTab.tsx`).
 
 ### 2.2 COLRv1 Theme-Aware Tajweed Palettes
 [`src/utils/qcfFontLoader.ts`](../src/utils/qcfFontLoader.ts) and [`src/index.css`](../src/index.css) bind `@font-palette-values` (`--Light` palette `0`, `--Dark` palette `1`, `--Sepia` palette `2`) so vector Tajweed color layers adapt cleanly across Light, Dark, OLED, and Sepia themes.
@@ -143,16 +152,18 @@ Opened directly as writable `userDb` with `quran_study.db` attached via `ATTACH 
 
 ---
 
-## 4. Complete Backend REST API Reference (`server/index.mjs`)
+## 4. Modular Backend & Complete REST API Reference (`server/`)
 
-### 4.1 Sacred Text Integrity & Provenance Endpoints
+HTTP composition lives in [`server/index.mjs`](../server/index.mjs), backed by [`server/config.mjs`](../server/config.mjs), [`server/dbContext.mjs`](../server/dbContext.mjs), [`server/httpUtils.mjs`](../server/httpUtils.mjs), and five modular route handlers under [`server/routes/`](../server/routes/):
+
+- **Integrity & Provenance** ([`server/routes/integrityRoutes.mjs`](../server/routes/integrityRoutes.mjs)):
 | Method & Endpoint | Description |
 | :--- | :--- |
 | `GET /api/integrity` | Returns startup & live SHA-256 verification status against `manifests/raw.sha256`, read-only corpus DB status, and canonical row-count invariants (`114` Surahs, `6,236` Ayahs, `77,429` Words). |
 | `POST /api/verify-quote` *(also `GET /api/verify-quote?surah=..&ayah=..&text=..`)* | Verifies whether a candidate Arabic quote matches canonical `text_tanzil_uthmani` / `text_uthmani` verbatim (or differs only by diacritics). |
 | `GET /api/provenance` | Returns all dataset provenance, version, SHA-256 digest, and license records from `corpus_provenance` / `SOURCES.yaml`. |
 
-### 4.2 Quran, Mushaf, Morphology & Tafseer Endpoints
+- **Quran Content, Mushaf Pages & Tafseer** ([`server/routes/quranContentRoutes.mjs`](../server/routes/quranContentRoutes.mjs)):
 | Method & Endpoint | Description |
 | :--- | :--- |
 | `GET /api/surahs` | Returns all 114 Surahs ordered by `id ASC`. |
@@ -162,17 +173,21 @@ Opened directly as writable `userDb` with `quran_study.db` attached via `ATTACH 
 | `GET /api/ayah/:surah/:ayah` | Returns a single Ayah hydrated with `words[]`, `translations[]`, and audio metadata. |
 | `GET /api/page/:number` | Returns `{ page_number, lines, verses, words_count }` grouped by `line_number` (`1..15`) for exact Madani Mushaf rendering (`1..604`). |
 | `GET /api/tafasir/:surah/:ayah` | Returns all matching commentary rows where `surah_id = :surah AND ayah_from <= :ayah AND ayah_to >= :ayah` (supports integer `:ayah` or `0-intro`). |
-| `GET /api/roots/:root` | Returns root metadata from `roots` plus matching verse occurrences (`qcf_v2_text`, `word_code_v2`, `page_madani`, `end_code_v2`). |
-| `GET /api/treebank/:surah/:ayah` | Returns verbatim sub-word morphemes (`word_morphemes`) alongside rule-based heuristic SVG dependency nodes/edges and generated tri-literal *Sarf* forms (`server/corpusTreebank.mjs`). |
 | `GET /api/irab/:surah/:ayah` | Returns `{ surah_id, ayah_number, has_entry, entry }` from Prof. Hafiz Ahmed Yar's `urdu_irab_ahmedyar` table. |
 
-### 4.3 Search, Fonts, Audio & User Study CRUD Endpoints
+- **Morphology, Roots & Search** ([`server/routes/morphologySearchRoutes.mjs`](../server/routes/morphologySearchRoutes.mjs)):
 | Method & Endpoint | Description |
 | :--- | :--- |
+| `GET /api/roots/:root` | Returns root metadata from `roots` enriched with attested Word-by-Word glosses (`attested_meanings_ur`, `attested_meanings_en`, `meanings_source`) from `words`, plus matching verse occurrences (`qcf_v2_text`, `word_code_v2`, `page_madani`, `end_code_v2`). |
+| `GET /api/treebank/:surah/:ayah` | Returns verbatim sub-word morphemes (`word_morphemes`) alongside rule-based heuristic SVG dependency nodes/edges and generated tri-literal *Sarf* forms (`server/corpusTreebank.mjs`). |
 | `GET /api/search/lexical?q=...&strict=0\|1&limit=60&offset=0` *(aliased at `GET /api/lexical-search`)* | Precision Arabic lexical search (`server/lexicalSearch.mjs`) supporting `root:`, `lem:`, `NEAR(w1, w2, dist)`, exact phrases, wildcards (`?`, `*`), Boolean `OR`/`NOT`, and 114-Surah dispersion counts. |
-| `GET /api/search/autocomplete?q=...` | Returns `{ surahs, roots, words }` autocomplete suggestions from `lexical_dictionary` and `roots`. |
+| `GET /api/search/autocomplete?q=...` *(aliased at `GET /api/search/suggest`)* | Returns `{ surahs, roots, words }` autocomplete suggestions from `lexical_dictionary` and `roots`. |
 | `GET /api/search/quran?q=...` | Diacritic-insensitive FTS5 search over `ayahs_fts` (Arabic scripts + translations) with `LIKE` fallback. |
 | `GET /api/search/tafsir?q=...` | Diacritic-insensitive FTS5 search over `tafasir_fts` with highlighted snippets and `LIKE` fallback. |
+
+- **Assets & Isolated User Study Store** ([`server/routes/assetsRoutes.mjs`](../server/routes/assetsRoutes.mjs) & [`server/routes/userRoutes.mjs`](../server/routes/userRoutes.mjs)):
+| Method & Endpoint | Description |
+| :--- | :--- |
 | `GET /api/fonts/(qcf_v2\|qcf_v4)/p:page.woff2` | Serves local `QCF V2` / `QCF V4 COLRv1` `.woff2` page fonts (caching V4 locally on first request). |
 | `GET /api/audio/:reciter/:file.mp3` | Streams per-ayah audio with HTTP `Range` (`206 Partial Content`) support and local cache-on-first-play (`data/audio/`). |
 | `GET /api/audio/status` & `POST /api/audio/cache-surah` | Reports offline cached MP3 counts and triggers background Surah audio pre-caching. |
@@ -198,6 +213,9 @@ Opened directly as writable `userDb` with `quran_study.db` attached via `ATTACH 
 2. Insert commentary ranges into `tafasir` using `(tafsir_slug, tafsir_name, author_name, surah_id, ayah_from, ayah_to, content_html, source_attribution, source_url)`.
 3. Rebuild `tafasir_fts` with `tokenize = 'unicode61 remove_diacritics 2'` (`node scripts/setup_fts5.mjs`), register the slug in [`src/types/quran.ts`](../src/types/quran.ts), and run `npm test`.
 
-### 5.3 Desktop Packaging (Electron)
+### 5.3 Exporting a Redistributable Public Database (`Tier A`)
+- Run `npm run db:export-public` (invoking [`scripts/export_redistributable_db.mjs`](../scripts/export_redistributable_db.mjs), or `node scripts/export_redistributable_db.mjs [output_path]`) to clone `data/quran_study.db` to `release/quran_study.public.db` (default), strip all `Tier D` (`redistributable = 0`) translations, `tafasir`, `surah_introductions`, and `urdu_irab_ahmedyar` rows, delete `redistributable = 0` entries from `corpus_provenance`, rebuild FTS5 (`rebuildFts5`), run `VACUUM`, and validate `verifySacredTextIntegrity` before publishing.
+
+### 5.4 Desktop Packaging (Electron)
 - [`electron/main.mjs`](../electron/main.mjs) launches [`server/index.mjs`](../server/index.mjs) on `127.0.0.1` with an ephemeral port (`0`), pointing `CORPUS_DB_PATH` to the unpacked resource `data/quran_study.db` and `USER_DB_PATH` to `app.getPath('userData') + '/user_study.db'`.
 - Build unpacked test bundle or OS installers via `npm run desktop:pack` / `npm run desktop:build`.

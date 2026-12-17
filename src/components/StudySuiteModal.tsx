@@ -8,12 +8,14 @@ interface StudySuiteModalProps {
   isOpen: boolean;
   onClose: () => void;
   onJumpToAyah: (surahId: number, ayahNumber: number) => void;
+  onDataChanged?: () => void;
 }
 
 export const StudySuiteModal: React.FC<StudySuiteModalProps> = ({
   isOpen,
   onClose,
-  onJumpToAyah
+  onJumpToAyah,
+  onDataChanged
 }) => {
   const [activeTab, setActiveTab] = useState<'bookmarks' | 'notes' | 'highlights'>('bookmarks');
   const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
@@ -44,6 +46,7 @@ export const StudySuiteModal: React.FC<StudySuiteModalProps> = ({
     try {
       await removeBookmark(surahId, ayahNumber);
       setBookmarks(prev => prev.filter(b => !(b.surah_id === surahId && b.ayah_number === ayahNumber)));
+      onDataChanged?.();
     } catch (err) {
       console.error(err);
     }
@@ -55,6 +58,7 @@ export const StudySuiteModal: React.FC<StudySuiteModalProps> = ({
     try {
       await deleteNote(surahId, ayahNumber);
       setNotes(prev => prev.filter(n => !(n.surah_id === surahId && n.ayah_number === ayahNumber)));
+      onDataChanged?.();
     } catch (err) {
       console.error(err);
     }
@@ -66,6 +70,7 @@ export const StudySuiteModal: React.FC<StudySuiteModalProps> = ({
     try {
       await deleteHighlight(id);
       setHighlights(prev => prev.filter(h => h.id !== id));
+      onDataChanged?.();
     } catch (err) {
       console.error(err);
     }

@@ -21,14 +21,15 @@
 ## Core Pillars & Capabilities
 
 1. **Sacred Text Preservation Layer (`Rule Zero: "Preserve, don't improve"`)**:
-   - **Immutable L1 Raw Sources**: Canonical upstream files under `raw/` (including Tanzil Uthmani v1.1 `raw/tanzil/2026-12-16/quran-uthmani.txt` and University of Leeds `raw/leeds-corpus/v0.4/morphology.txt`) are tracked with provenance metadata in [`SOURCES.yaml`](./SOURCES.yaml) and SHA-256 digests in [`manifests/raw.sha256`](./manifests/raw.sha256).
-   - **Startup Cryptographic Gate & Live Quote Verification**: On startup, `server/index.mjs` verifies `manifests/raw.sha256` digests, opens `data/quran_study.db` with `{ readOnly: true }`, and exposes runtime verification endpoints (`/api/integrity`, `/api/verify-quote`, `/api/provenance`).
+   - **Immutable L1 Raw Sources**: Canonical upstream files under `raw/` (including Tanzil Uthmani v1.1 `raw/tanzil/2026-12-16/quran-uthmani.txt`, Tanzil canonical metadata `raw/tanzil/2026-12-16/quran-data.xml`, and University of Leeds `raw/leeds-corpus/v0.4/morphology.txt`) are tracked with provenance metadata in [`SOURCES.yaml`](./SOURCES.yaml) and 6 SHA-256 digests in [`manifests/raw.sha256`](./manifests/raw.sha256).
+   - **Startup Cryptographic Gate & Live Quote Verification**: On startup, `server/dbContext.mjs` (invoked by `server/index.mjs`) verifies `manifests/raw.sha256` digests, opens `data/quran_study.db` with `{ readOnly: true }`, and exposes runtime verification endpoints (`/api/integrity`, `/api/verify-quote`, `/api/provenance`) via `server/routes/integrityRoutes.mjs`.
    - **Canonical vs. Derived Separation**: Canonical texts (`ayahs.text_tanzil_uthmani`, `ayahs.text_uthmani`, `word_morphemes`) are never stripped or normalized in place; search normalization lives strictly in derived L3 columns/indices (`text_clean`, FTS5 `unicode61 remove_diacritics 2`).
 
-2. **Authentic Medina Mushaf Typography (`QCF V2` & `QCF V4 COLRv1 Tajweed`)**:
+2. **Authentic 15-Line Medina Mushaf Typography (`QCF V2` & `QCF V4 COLRv1 Tajweed`)**:
    - Every Quranic word across the 15-line Continuous Mushaf, Translation cards, Word-by-Word interlinear boxes, Morphology view, Root Explorer, and Quick-Peek drawer renders using authentic **King Fahd Glorious Quran Printing Complex (KFGQPC) QCF V2 page-specific glyphs** (`public/fonts/qcf_v2/p1.woff2` – `p604.woff2`).
+   - True 15-line Madani Mushaf rendering in [`src/components/MushafSinglePage.tsx`](./src/components/MushafSinglePage.tsx) groups words by `pageData.lines` (`1..15`) from `/api/page/:number` so every page mirrors the printed Madani layout line-for-line.
    - One-click **QCF V4 COLRv1 Tajweed mode** dynamically loads multi-layer color vector fonts (`/api/fonts/qcf_v4/p{1..604}.woff2`) with theme-aware CSS `font-palette` (`--Light`, `--Dark`, `--Sepia`).
-   - Includes page-accurate Surah headers, all 7 Manzil divisions, all 15 *Sajdah Tilawat* markers, and seeded Ruku/Hizb margin markers on selected Surahs (`src/utils/mushafLayout.ts`).
+   - Includes complete 114-Surah canonical Tanzil metadata pinned in [`raw/tanzil/2026-12-16/quran-data.xml`](./raw/tanzil/2026-12-16/quran-data.xml) (`556` Rukus, `240` Hizb quarters, `30` Juz page boundaries, `15` *Sajdah Tilawat* markers, `7` Manzils, and `604` pages) surfaced in [`src/utils/mushafLayout.ts`](./src/utils/mushafLayout.ts) and [`src/utils/juzMapping.ts`](./src/utils/juzMapping.ts).
 
 3. **4 Integrated Study Modes (`1` – `4` Hotkeys)**:
    - **`1` — Mushaf Mode**: Continuous 604-page, 15-line Medina Mushaf with page-specific glyph layout (`page_number`, `line_number`, `code_v2`, `end_code_v2`), word-level hover glosses, and synchronized per-word audio highlighting.
@@ -79,13 +80,21 @@ npm run start
 
 ### 2. Verification Suite (`npm test` — Gates `G1`–`G6` & API Security)
 - **`G1` — No Generated Content, Governance & Provenance Gate**: Verifies `SOURCES.yaml`, `LICENSE`, `NOTICE.md`, `docs/DESIGN_MAP.md`, and `manifests/raw.sha256` exist and are non-empty; enforces no `>300`-char string literals in `scripts/`; and verifies `corpus_provenance` is populated (`>= 15` rows) while synthetic `translation_ur_2` / `translation_en_2` WBW columns are cleared.
-- **`G2` — Raw SHA-256 Fixity Gate**: Verifies every L1 raw file matches its cryptographic SHA-256 digest in `manifests/raw.sha256`.
+- **`G2` — Raw SHA-256 Fixity Gate**: Verifies all 6 pinned L1 raw files (including `raw/tanzil/2026-12-16/quran-data.xml` XML structure) match their cryptographic SHA-256 digests in `manifests/raw.sha256`.
 - **`G3` & `G5` — Lossless Tanzil Round-Trip, Canonical Spot Checks & Fail-Closed Mutation Proof**: Verifies lossless Tanzil Uthmani v1.1 parsing (`114` Surahs, `6,236` Ayahs), canonical spot checks (`1:1`, `2:255`, `112:1–4`), byte-for-byte DB match, and fail-closed proof that `verifySacredTextIntegrity` & `verifyQuote` reject 1-char mutations.
 - **`G4` — Structural Completeness & Translation Integrity Gate**: Verifies `114` Surahs, `6,236` Ayahs, `77,429` words, `128,219` `word_morphemes`, `56,124` translations (`9 × 6,236`), `UNIQUE` index (`idx_translations_unique`), `0` Hebrew codepoints, and `0` NULL `resource_id` / `author_name` values.
 - **`G6` — Script Hygiene, `STEM` Morphology, User-DB Isolation & Sarf Paradigm (`I–X`) Gate**: Verifies `0` BOM/bidi marks in `ayahs`, `0` prefix POS tags on rooted words, no user tables (`bookmarks`, `notes`, `highlights`) in `quran_study.db`, and canonical generated Forms `I–X` Sarf templates.
-- **API Security & Runtime Gate (`tests/api_security.test.mjs`)**: Verifies loopback CORS (`403`), CSRF `Content-Type` (`415`), malformed JSON (`400`), `reciter` & static path-traversal blocking (`400`/`403`), `/api/integrity`, `/api/verify-quote`, and HTML CSP headers.
+- **Tanzil Canonical Metadata & Modular Codebase Guard**: Verifies `raw/tanzil/2026-12-16/quran-data.xml` contains `114` `<sura>`, `556` `<ruku>`, `240` `<quarter>`, `30` `<juz>`, `15` `<sajda>`, and `604` `<page>` entries, and enforces `<= 400` lines on `server/index.mjs`, `src/App.tsx`, and `src/components/SidebarDrawer.tsx`.
+- **API Security & Runtime Gate (`tests/api_security.test.mjs`)**: Verifies loopback CORS (`403`), CSRF `Content-Type` (`415`), malformed JSON (`400`), `reciter` & static path-traversal blocking (`400`/`403`), `/api/integrity`, `/api/verify-quote`, `/api/roots/:root` attested gloss enrichment, and HTML CSP headers.
 
-### 3. Desktop Application Workflow (Electron + `electron-builder`)
+### 3. Public `Tier A` Database Export (`scripts/export_redistributable_db.mjs`)
+```bash
+# Produce a clean Tier A (redistributable = 1) SQLite DB in release/quran_study.public.db
+npm run db:export-public
+```
+Strips all `Tier D` (`redistributable = 0`) translations, `tafasir`, `surah_introductions`, and `urdu_irab_ahmedyar`, rebuilds FTS5 indices, compacts via `VACUUM`, and verifies `verifySacredTextIntegrity` before moving the artifact into place.
+
+### 4. Desktop Application Workflow (Electron + `electron-builder`)
 ```bash
 # Launch the compiled Desktop App locally
 npm run desktop:start
@@ -117,9 +126,31 @@ al-wahyain/
 │   └── ARCHITECTURE_AND_GUIDE.md # Actual Schema, REST API Contract, Scripts & Expansion Guide
 ├── electron/                     # Electron Main Process (ephemeral loopback port) & Preload Bridge
 ├── public/fonts/                 # Offline Fonts (604 QCF V2 + cached QCF V4 COLRv1 + IBM Plex Sans Arabic)
-├── scripts/                      # Corpus Ingestion, Verification, Provenance & FTS5 Rebuild Scripts
-├── server/                       # Zero-framework Node.js HTTP + node:sqlite API, Search & Treebank Engine
+├── scripts/                      # Corpus Ingestion, Verification, Public DB Exporter & FTS5 Scripts
+│   └── export_redistributable_db.mjs  # Strips Tier D rows -> clean Tier A release/quran_study.public.db
+├── server/                       # Modular Zero-Framework Node.js HTTP + node:sqlite Backend
+│   ├── index.mjs                 # Server composition & loopback listener (createAppServer / startServer)
+│   ├── config.mjs                # Dynamic runtime & listen configuration (env-aware)
+│   ├── dbContext.mjs             # Read-only corpus DB + writable user DB + startup integrity gate
+│   ├── httpUtils.mjs             # Loopback CORS, CSRF guards, body parsing & range/path helpers
+│   ├── routes/                   # Modular route handlers
+│   │   ├── integrityRoutes.mjs   # /api/integrity, /api/verify-quote, /api/provenance
+│   │   ├── assetsRoutes.mjs      # /api/fonts/*, /api/audio/*, static asset serving & CSP
+│   │   ├── quranContentRoutes.mjs# /api/surahs, /api/ayahs, /api/page/:number, /api/tafasir, /api/irab
+│   │   ├── morphologySearchRoutes.mjs # /api/roots/:root, /api/treebank, lexical & FTS5 search
+│   │   └── userRoutes.mjs        # /api/bookmarks, /api/notes, /api/highlights (user_study.db)
+│   ├── sacredTextVerifier.mjs    # Cryptographic manifest & canonical Quran quote verifier
+│   ├── corpusTreebank.mjs        # Leeds v0.4 morphemes + heuristic dependency & Sarf I–X generator
+│   └── lexicalSearch.mjs         # Precision Arabic lexical query parser & dispersion engine
 └── src/                          # React 19 + TypeScript UI (4 Study Modes, Modals, QCF Font Loader)
+    ├── App.tsx                   # Top-level study shell composing hooks & app host components
+    ├── hooks/                    # Study hooks (useStudyPreferences, useQuranData, useStudyAnnotations, useStudyDialogs, useKeyboardNavigation)
+    ├── components/               # Study mode views, 15-line MushafSinglePage, modals & drawers
+    │   ├── app/                  # App-level composition hosts (AppStudyViews, AppModalsHost)
+    │   ├── SidebarDrawer.tsx     # Modular drawer shell
+    │   └── sidebar/              # Extracted tab panels (Settings, Docs, Verification, About, Shortcuts, Audio)
+    ├── utils/                    # QCF font loader, canonical mushafLayout, juzMapping, sanitizers
+    └── services/api.ts           # Typed frontend REST client
 ```
 
 ---

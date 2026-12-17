@@ -23,12 +23,14 @@ const SKIP_NO_LOCAL_DB = !HAS_LOCAL_CORPUS_DB && 'Local corpus DB not present in
 
 const MANIFEST_PATH = path.join(ROOT_DIR, 'manifests', 'raw.sha256');
 const TANZIL_PATH = path.join(ROOT_DIR, 'raw', 'tanzil', '2026-12-16', 'quran-uthmani.txt');
+const TANZIL_METADATA_PATH = path.join(ROOT_DIR, 'raw', 'tanzil', '2026-12-16', 'quran-data.xml');
 const LEEDS_MORPHOLOGY_PATH = path.join(ROOT_DIR, 'raw', 'leeds-corpus', 'v0.4', 'morphology.txt');
 const SCHEMA_PATH = path.join(ROOT_DIR, 'scripts', 'schema.sql');
 
 const TRACKED_RAW_PATHS = [
   'raw/leeds-corpus/v0.4/morphology.txt',
   'raw/quran-foundation/2026-12-16/quran-uthmani.json',
+  'raw/tanzil/2026-12-16/quran-data.xml',
   'raw/tanzil/2026-12-16/quran-uthmani.txt'
 ];
 
@@ -88,6 +90,60 @@ function parseTanzilFile(filePath) {
   }
 
   return { verses, byKey, surahs };
+}
+
+function parseTanzilMetadataXml(xmlText) {
+  const clean = xmlText.replace(/^\uFEFF/, '').trim();
+  assert.match(clean, /^<\?xml\s+version="1\.0"[^?]*\?>/i, 'quran-data.xml must begin with an XML declaration');
+
+  const body = clean
+    .replace(/^<\?xml[^?]*\?>\s*/i, '')
+    .replace(/<!--[\s\S]*?-->/g, '');
+
+  const stack = [];
+  const tagCounts = new Map();
+  const tagRe = /<(\/?)([A-Za-z_][A-Za-z0-9_-]*)([^>]*?)(\/?)>/g;
+  let match;
+
+  while ((match = tagRe.exec(body)) !== null) {
+    const isClosing = match[1] === '/';
+    const tagName = match[2];
+    const isSelfClosing = match[4] === '/';
+
+    if (isClosing) {
+      assert.ok(!isSelfClosing, `Invalid closing self-closed tag </${tagName}/>`);
+      const expected = stack.pop();
+      assert.equal(expected, tagName, `Mismatched XML closing tag </${tagName}> (expected </${expected}>)`);
+    } else {
+      tagCounts.set(tagName, (tagCounts.get(tagName) || 0) + 1);
+      if (!isSelfClosing) {
+        stack.push(tagName);
+      }
+    }
+  }
+
+  assert.equal(stack.length, 0, `Unclosed XML tags in quran-data.xml: ${stack.join(', ')}`);
+
+  for (const sectionTag of ['quran', 'suras', 'rukus', 'hizbs', 'juzs', 'sajdas', 'pages']) {
+    assert.equal(
+      tagCounts.get(sectionTag),
+      1,
+      `Expected exactly 1 <${sectionTag}> section in quran-data.xml`
+    );
+    assert.ok(
+      new RegExp(`<${sectionTag}[\\s>]`).test(body) && body.includes(`</${sectionTag}>`),
+      `Missing balanced <${sectionTag}>...</${sectionTag}> element in quran-data.xml`
+    );
+  }
+
+  return {
+    suras: tagCounts.get('sura') || 0,
+    rukus: tagCounts.get('ruku') || 0,
+    quarters: tagCounts.get('quarter') || 0,
+    juzs: tagCounts.get('juz') || 0,
+    sajdas: tagCounts.get('sajda') || 0,
+    pages: tagCounts.get('page') || 0
+  };
 }
 
 function listScriptFiles(dir) {
@@ -509,7 +565,13 @@ test('Gate G1: Governance files exist, no long script string literals, and DB pr
 
 test('Gate G2: Raw SHA-256 Fixity matches manifests/raw.sha256', () => {
   const entries = parseManifestEntries(MANIFEST_PATH);
-  assert.equal(entries.length, 5, 'manifests/raw.sha256 must list all 5 pinned raw files');
+  assert.equal(entries.length, 6, 'manifests/raw.sha256 must list all 6 pinned raw files');
+
+  assert.ok(
+    fs.existsSync(TANZIL_METADATA_PATH),
+    'Missing raw/tanzil/2026-12-16/quran-data.xml'
+  );
+  parseTanzilMetadataXml(fs.readFileSync(TANZIL_METADATA_PATH, 'utf8'));
 
   const manifestPaths = new Set(entries.map((e) => e.relPath));
   for (const tracked of TRACKED_RAW_PATHS) {
@@ -968,6 +1030,41 @@ test('Gate G6: Hygiene, Morphology, User-DB Separation & Sarf Paradigms', async 
         );
       } finally {
         db.close();
+      }
+    }
+  );
+});
+
+test('Tanzil Canonical Metadata & Modular Codebase Guard (BUG-03 & N7)', async (t) => {
+  await t.test(
+    'raw/tanzil/2026-12-16/quran-data.xml verifies 114 suras, 556 rukus, 240 quarters, 30 juzs, 15 sajdas, and 604 pages',
+    () => {
+      const counts = parseTanzilMetadataXml(fs.readFileSync(TANZIL_METADATA_PATH, 'utf8'));
+      assert.equal(counts.suras, 114, 'Expected 114 <sura> entries');
+      assert.equal(counts.rukus, 556, 'Expected 556 <ruku> entries');
+      assert.equal(counts.quarters, 240, 'Expected 240 <quarter> entries');
+      assert.equal(counts.juzs, 30, 'Expected 30 <juz> entries');
+      assert.equal(counts.sajdas, 15, 'Expected 15 <sajda> entries');
+      assert.equal(counts.pages, 604, 'Expected 604 <page> entries');
+    }
+  );
+
+  await t.test(
+    'server/index.mjs, src/App.tsx, and src/components/SidebarDrawer.tsx line counts are each <= 400 lines',
+    () => {
+      const guardedFiles = [
+        'server/index.mjs',
+        'src/App.tsx',
+        'src/components/SidebarDrawer.tsx'
+      ];
+      for (const relPath of guardedFiles) {
+        const absPath = path.join(ROOT_DIR, relPath);
+        assert.ok(fs.existsSync(absPath), `Missing guarded file: ${relPath}`);
+        const lines = fs.readFileSync(absPath, 'utf8').trimEnd().split(/\r?\n/).length;
+        assert.ok(
+          lines <= 400,
+          `${relPath} grew to ${lines} lines (must stay <= 400 lines to prevent monolith regressions)`
+        );
       }
     }
   );

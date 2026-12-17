@@ -37,7 +37,28 @@ function createTempCorpusFixture(tmpDir) {
       ayah_number INTEGER NOT NULL,
       verse_key TEXT NOT NULL UNIQUE,
       text_uthmani TEXT NOT NULL,
-      text_tanzil_uthmani TEXT NOT NULL
+      text_tanzil_uthmani TEXT NOT NULL,
+      page_madani INTEGER NOT NULL DEFAULT 1,
+      end_code_v2 TEXT NOT NULL DEFAULT ''
+    );
+    CREATE TABLE words (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      surah_id INTEGER NOT NULL,
+      ayah_number INTEGER NOT NULL,
+      position INTEGER NOT NULL,
+      location TEXT NOT NULL UNIQUE,
+      text_uthmani TEXT NOT NULL,
+      code_v2 TEXT NOT NULL DEFAULT '',
+      translation_ur TEXT,
+      translation_en TEXT,
+      root TEXT
+    );
+    CREATE TABLE roots (
+      root TEXT PRIMARY KEY,
+      root_arabic TEXT,
+      meanings_ur TEXT,
+      meanings_en TEXT,
+      occurrences_count INTEGER NOT NULL DEFAULT 0
     );
     CREATE TABLE translations (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -89,6 +110,14 @@ function createTempCorpusFixture(tmpDir) {
   for (let s = 1; s <= 114; s++) {
     insertSurah.run(s, `سورة ${s}`, `Surah ${s}`, `سورہ ${s}`, 'makkah', surahCounts.get(s) || 0, 1, 1);
   }
+  db.prepare(
+    'INSERT INTO roots (root, root_arabic, meanings_ur, meanings_en, occurrences_count) VALUES (?, ?, ?, ?, ?)'
+  ).run('رحم', 'رحم', null, null, 339);
+  const insertWord = db.prepare(
+    'INSERT INTO words (surah_id, ayah_number, position, location, text_uthmani, code_v2, translation_ur, translation_en, root) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+  );
+  insertWord.run(1, 1, 3, '1:1:3', 'ٱلرَّحْمَٰنِ', '', 'جو بے حد مہربان ہے', 'the Most Gracious', 'رحم');
+  insertWord.run(1, 1, 4, '1:1:4', 'ٱلرَّحِيمِ', '', 'بار بار رحم فرمانے والا ہے', 'the Most Merciful', 'رحم');
   db.exec('COMMIT');
 
   const tanzilSha = crypto.createHash('sha256').update(fs.readFileSync(TANZIL_PATH)).digest('hex');
@@ -310,5 +339,22 @@ test('API Security, Sacred Integrity Gate & Verbatim Quote Verifier', async (t) 
       '*',
       'Static HTML response must NOT set Access-Control-Allow-Origin: *'
     );
+  });
+
+  await t.test('8. GET /api/roots/:root returns 200 with non-empty meanings_ur and meanings_en (DATA-07 attested gloss enrichment)', async () => {
+    const res = await fetch(`${url}/api/roots/${encodeURIComponent('رحم')}`);
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.root?.root, 'رحم');
+    assert.ok(
+      typeof body.root?.meanings_ur === 'string' && body.root.meanings_ur.trim().length > 0,
+      'Expected non-empty meanings_ur from attested WBW gloss enrichment'
+    );
+    assert.ok(
+      typeof body.root?.meanings_en === 'string' && body.root.meanings_en.trim().length > 0,
+      'Expected non-empty meanings_en from attested WBW gloss enrichment'
+    );
+    assert.equal(body.root?.meanings_source, 'attested_wbw');
+    assert.ok(Array.isArray(body.verses) && body.verses.length >= 1, 'Expected at least 1 matching verse');
   });
 });
