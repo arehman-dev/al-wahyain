@@ -11,6 +11,7 @@ import { InteractiveWord } from './WordTooltip';
 import { TextHighlighterBar } from './TextHighlighterBar';
 import { enhanceTafsirHtml } from '../utils/tafsirCrossReference';
 import { applyHighlightsToHtml } from '../utils/highlighterHelper';
+import { sanitizeHtml } from '../utils/sanitizeHtml';
 import { toArabicDigits } from '../utils/juzMapping';
 import { loadQcfPageFont, getQcfFontFamily } from '../utils/qcfFontLoader';
 
@@ -133,8 +134,8 @@ export const TafsirView: React.FC<TafsirViewProps> = ({
            h.ayah_number === currentAyah.ayah_number &&
            (h.tafsir_slug === entry.tafsir_slug || h.tafsir_slug === 'general')
     );
-    const withHighlights = applyHighlightsToHtml(entry.content_html, entryHighlights);
-    const enhancedHtml = enhanceTafsirHtml(withHighlights);
+    const withHighlights = applyHighlightsToHtml(sanitizeHtml(entry.content_html), entryHighlights);
+    const enhancedHtml = sanitizeHtml(enhanceTafsirHtml(withHighlights));
 
     return (
       <div key={entry.id} className="pt-2 pb-4">

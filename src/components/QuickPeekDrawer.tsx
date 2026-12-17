@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { Ayah, TafsirEntry } from '../types/quran';
 import { loadQcfPageFont, getQcfFontFamily } from '../utils/qcfFontLoader';
 import { toArabicDigits } from '../utils/juzMapping';
+import { sanitizeHtml } from '../utils/sanitizeHtml';
 
 interface QuickPeekDrawerProps {
   ayah: Ayah | null;
@@ -138,7 +139,7 @@ export const QuickPeekDrawer: React.FC<QuickPeekDrawerProps> = ({
                   </div>
                   <div
                     className="font-ibm text-sm text-slate-700 dark:text-slate-300 line-clamp-4 leading-relaxed"
-                    dangerouslySetInnerHTML={{ __html: t.content_html }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(t.content_html) }}
                   />
                 </div>
               ))}

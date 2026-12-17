@@ -15,6 +15,7 @@ import {
   ChevronUp
 } from 'lucide-react';
 import { parseAhmedYarContent } from '../utils/ahmedYarHelper';
+import { sanitizeHtml } from '../utils/sanitizeHtml';
 
 interface UrduIrabViewerProps {
   surahId: number;
@@ -258,7 +259,7 @@ export const UrduIrabViewer: React.FC<UrduIrabViewerProps> = ({
                 <div
                   style={{ fontSize: `${fontSize}px` }}
                   className="ahmedyar-body font-ibm leading-[2.4] text-slate-800 dark:text-slate-200 text-justify space-y-2 [&>p]:mb-3"
-                  dangerouslySetInnerHTML={{ __html: w.contentHtml }}
+                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(w.contentHtml) }}
                 />
               </div>
             );
@@ -269,7 +270,7 @@ export const UrduIrabViewer: React.FC<UrduIrabViewerProps> = ({
         <div
           style={{ fontSize: `${fontSize}px` }}
           className="ahmedyar-body font-ibm leading-[2.4] text-slate-800 dark:text-slate-200 text-justify space-y-3"
-          dangerouslySetInnerHTML={{ __html: parsedData?.fallbackHtml || entry.content_html }}
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(parsedData?.fallbackHtml || entry.content_html) }}
         />
       )}
 
@@ -296,7 +297,7 @@ export const UrduIrabViewer: React.FC<UrduIrabViewerProps> = ({
                   <div 
                     key={`fn_${fIdx}`} 
                     className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/60"
-                    dangerouslySetInnerHTML={{ __html: fn }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(fn) }}
                   />
                 ))}
               </div>

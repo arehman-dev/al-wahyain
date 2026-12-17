@@ -16,16 +16,32 @@ const apiProcess = spawn('node', ['server/index.mjs'], {
 });
 
 // 2. Start Vite Dev Server
-const viteProcess = spawn('npx', ['vite', '--host'], {
+const viteProcess = spawn('npx', ['vite'], {
   cwd: rootDir,
   stdio: 'inherit'
 });
 
-function cleanup() {
+let shuttingDown = false;
+
+function cleanup(exitCode = 0) {
+  if (shuttingDown) return;
+  shuttingDown = true;
   try { apiProcess.kill('SIGTERM'); } catch {}
   try { viteProcess.kill('SIGTERM'); } catch {}
-  process.exit(0);
+  process.exit(exitCode);
 }
 
-process.on('SIGINT', cleanup);
-process.on('SIGTERM', cleanup);
+apiProcess.on('exit', (code, signal) => {
+  if (shuttingDown) return;
+  console.error(`Backend server exited unexpectedly (code=${code}, signal=${signal})`);
+  cleanup(code || 1);
+});
+
+viteProcess.on('exit', (code, signal) => {
+  if (shuttingDown) return;
+  console.error(`Vite dev server exited unexpectedly (code=${code}, signal=${signal})`);
+  cleanup(code || 1);
+});
+
+process.on('SIGINT', () => cleanup(0));
+process.on('SIGTERM', () => cleanup(0));

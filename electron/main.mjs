@@ -1,4 +1,4 @@
-import { app, BrowserWindow, shell, ipcMain } from 'electron';
+import { app, BrowserWindow, shell, ipcMain, session } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -6,8 +6,8 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Ensure seamless launch on modern Linux distributions (Ubuntu 24.04+ AppArmor userns)
-if (process.platform === 'linux') {
+// Only disable Chromium sandbox when explicitly requested via ALWAHYAIN_NO_SANDBOX=1
+if (process.platform === 'linux' && process.env.ALWAHYAIN_NO_SANDBOX === '1') {
   app.commandLine.appendSwitch('no-sandbox');
 }
 
@@ -37,6 +37,10 @@ process.env.CORPUS_DB_PATH = corpusDbPath;
 process.env.USER_DB_PATH = userDbPath;
 process.env.STATIC_DIR = staticDir;
 process.env.FONTS_DIR = fontsDir;
+process.env.AUDIO_DIR = path.join(userDataDir, 'audio');
+process.env.FONTS_CACHE_DIR = isPackaged
+  ? path.join(userDataDir, 'fonts_cache')
+  : fontsDir;
 
 function loadWindowState() {
   try {
@@ -99,7 +103,7 @@ async function createWindow() {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false
+      sandbox: true
     }
   });
 
@@ -109,15 +113,42 @@ async function createWindow() {
 
   mainWindow.on('close', () => saveWindowState(mainWindow));
 
-  // Open external links (https://...) in the system default browser
-  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith('https://') || url.startsWith('http://')) {
-      if (!backendInfo || !url.startsWith(backendInfo.url)) {
-        shell.openExternal(url);
-        return { action: 'deny' };
+  const allowedOrigins = new Set();
+  if (backendInfo?.url) {
+    try {
+      allowedOrigins.add(new URL(backendInfo.url).origin);
+    } catch {}
+  }
+  if (devUrl) {
+    try {
+      allowedOrigins.add(new URL(devUrl).origin);
+    } catch {}
+  }
+
+  // Prevent navigation away from trusted local origin
+  mainWindow.webContents.on('will-navigate', (event, navigationUrl) => {
+    try {
+      const target = new URL(navigationUrl);
+      if (allowedOrigins.has(target.origin)) {
+        return;
       }
+    } catch {
+      // Malformed URL — block navigation
     }
-    return { action: 'allow' };
+    event.preventDefault();
+  });
+
+  // Strictly deny popups; open external https:// links in the system browser
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol === 'https:') {
+        shell.openExternal(url);
+      }
+    } catch {
+      // Ignore malformed URLs
+    }
+    return { action: 'deny' };
   });
 
   if (devUrl) {
@@ -156,19 +187,54 @@ ipcMain.handle('alwahyain:get-runtime-info', () => ({
 }));
 
 ipcMain.handle('alwahyain:open-external', async (_event, url) => {
-  if (typeof url === 'string' && (url.startsWith('https://') || url.startsWith('http://'))) {
-    await shell.openExternal(url);
-    return true;
+  if (typeof url === 'string') {
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol === 'https:') {
+        await shell.openExternal(url);
+        return true;
+      }
+    } catch {
+      return false;
+    }
   }
   return false;
 });
 
+function installCspHeaders() {
+  const isDevMode = Boolean(process.env.VITE_DEV_SERVER_URL);
+  const scriptSrc = isDevMode
+    ? "script-src 'self' 'unsafe-inline';"
+    : "script-src 'self';";
+  const connectSrc = isDevMode
+    ? "connect-src 'self' http://127.0.0.1:* http://localhost:* ws://localhost:* ws://127.0.0.1:*;"
+    : "connect-src 'self' http://127.0.0.1:* http://localhost:*;";
+  const electronCsp =
+    `default-src 'self'; ${scriptSrc} style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob: https://everyayah.com https://verses.quran.com; ${connectSrc} object-src 'none'; base-uri 'self'; frame-ancestors 'none';`;
+
+  session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+    const responseHeaders = { ...(details.responseHeaders || {}) };
+    for (const key of Object.keys(responseHeaders)) {
+      if (key.toLowerCase() === 'content-security-policy') {
+        delete responseHeaders[key];
+      }
+    }
+    responseHeaders['Content-Security-Policy'] = [electronCsp];
+    callback({ responseHeaders });
+  });
+}
+
 app.whenReady().then(() => {
-  createWindow();
+  installCspHeaders();
+  createWindow().catch((err) => {
+    console.error('Failed to create main window:', err);
+  });
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
-      createWindow();
+      createWindow().catch((err) => {
+        console.error('Failed to create main window on activate:', err);
+      });
     }
   });
 });

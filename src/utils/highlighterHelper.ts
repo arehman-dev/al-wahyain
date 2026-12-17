@@ -1,4 +1,5 @@
 import { TafsirHighlight, HighlightColor } from '../types/quran';
+import { escapeHtml } from './sanitizeHtml';
 
 export const HIGHLIGHT_STYLES: Record<HighlightColor, { badge: string; mark: string; label: string }> = {
   yellow: {
@@ -57,10 +58,12 @@ export function applyHighlightsToHtml(
     const regex = new RegExp(`(${pattern})`, 'gi');
     const style = HIGHLIGHT_STYLES[hl.color] || HIGHLIGHT_STYLES.yellow;
 
+    const safeHighlightId = escapeHtml(String(hl.id));
+
     for (let i = 0; i < tokens.length; i += 2) {
       if (!tokens[i]) continue;
       tokens[i] = tokens[i].replace(regex, (match) => {
-        return `<mark data-highlight-id="${hl.id}" class="${style.mark} cursor-pointer transition-all hover:opacity-80">${match}</mark>`;
+        return `<mark data-highlight-id="${safeHighlightId}" class="${style.mark} cursor-pointer transition-all hover:opacity-80">${match}</mark>`;
       });
     }
   }

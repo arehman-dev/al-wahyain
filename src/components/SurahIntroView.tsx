@@ -16,6 +16,7 @@ import {
 import { TextHighlighterBar } from './TextHighlighterBar';
 import { enhanceTafsirHtml } from '../utils/tafsirCrossReference';
 import { applyHighlightsToHtml } from '../utils/highlighterHelper';
+import { sanitizeHtml } from '../utils/sanitizeHtml';
 import { toArabicDigits } from '../utils/juzMapping';
 
 interface SurahIntroViewProps {
@@ -127,8 +128,8 @@ export const SurahIntroView: React.FC<SurahIntroViewProps> = ({
            h.ayah_number === 0 &&
            (h.tafsir_slug === entry.tafsir_slug || h.tafsir_slug === 'general')
     );
-    const withHighlights = applyHighlightsToHtml(entry.content_html, entryHighlights);
-    const enhancedHtml = enhanceTafsirHtml(withHighlights);
+    const withHighlights = applyHighlightsToHtml(sanitizeHtml(entry.content_html), entryHighlights);
+    const enhancedHtml = sanitizeHtml(enhanceTafsirHtml(withHighlights));
 
     return (
       <div key={`intro-commentary-${entry.id}`} className="pt-2 pb-4">
