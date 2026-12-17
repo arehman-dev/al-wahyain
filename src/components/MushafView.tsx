@@ -19,6 +19,7 @@ interface MushafViewProps {
   onSelectWordRoot?: (root: string) => void;
   activePage?: number;
   onPageChange?: (newPage: number) => void;
+  onSyncPageVerse?: (surahId: number, ayahNumber: number) => void;
   fontSize?: number;
 }
 
@@ -34,13 +35,19 @@ export const MushafView: React.FC<MushafViewProps> = ({
   onSelectWordRoot,
   activePage: externalActivePage,
   onPageChange,
+  onSyncPageVerse,
   fontSize = 18
 }) => {
   const availablePages = Array.from(
     new Set(ayahs.map(a => a.page_madani).filter(Boolean))
   ).sort((a, b) => a - b);
 
-  const currentAyahObj = ayahs.find(a => a.ayah_number === currentAyahNumber) || ayahs[0];
+  const currentAyahObj =
+    (currentSurah
+      ? ayahs.find(a => a.surah_id === currentSurah.id && a.ayah_number === currentAyahNumber)
+      : undefined) ||
+    ayahs.find(a => a.ayah_number === currentAyahNumber) ||
+    ayahs[0];
   const initialPage = currentAyahObj?.page_madani || availablePages[0] || 1;
   const [internalPage, setInternalPage] = useState<number>(initialPage);
 
@@ -48,10 +55,14 @@ export const MushafView: React.FC<MushafViewProps> = ({
   const setActivePage = onPageChange || setInternalPage;
 
   useEffect(() => {
-    if (currentAyahObj?.page_madani && currentAyahObj.page_madani !== activePage) {
+    if (
+      currentAyahObj?.page_madani &&
+      (!currentSurah || currentAyahObj.surah_id === currentSurah.id) &&
+      currentAyahObj.page_madani !== activePage
+    ) {
       setActivePage(currentAyahObj.page_madani);
     }
-  }, [currentAyahNumber, currentAyahObj?.page_madani]);
+  }, [currentSurah?.id, currentAyahNumber, currentAyahObj?.surah_id, currentAyahObj?.page_madani]);
 
   const pageVerses = ayahs.filter(a => a.page_madani === activePage);
 
@@ -68,6 +79,7 @@ export const MushafView: React.FC<MushafViewProps> = ({
         activePlayingWordIndex={activePlayingWordIndex}
         onSelectAyah={onSelectAyah}
         onSelectWordRoot={onSelectWordRoot}
+        onSyncPageVerse={onSyncPageVerse}
         fontSize={fontSize}
       />
     </div>

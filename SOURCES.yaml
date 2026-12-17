@@ -300,3 +300,20 @@ sources:
     sha256: null
     record_count: 340
     db_target: "urdu_irab_ahmedyar"
+
+  # ---------------------------------------------------------------------------
+  # 6. Canonical Mushaf Structural Metadata (L1 Verbatim Preserved — Tier A)
+  # ---------------------------------------------------------------------------
+  - edition_id: "tanzil-quran-metadata-xml"
+    corpus_type: "metadata"
+    title: "Tanzil Quran Metadata XML (Suras, Juzs, Hizbs, Manzils, Rukus, Pages, Sajdas)"
+    author: "Tanzil Project"
+    url: "https://tanzil.net/res/text/metadata/quran-data.xml"
+    pinned_version: "1.0"
+    retrieval_date: "2026-12-17"
+    license: "CC BY 3.0 (Tier A Redistributable - Tanzil Project Metadata)"
+    redistributable: true
+    raw_path: "raw/tanzil/2026-12-16/quran-data.xml"
+    sha256: "8867c1d88191472adec9db694b3cd9f135b1a2ef580574d32cf888dcb22c5c7a"
+    record_count: 1566
+    db_target: "src/utils/mushafLayout.ts, src/utils/juzMapping.ts"
