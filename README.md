@@ -1,70 +1,92 @@
 # Al-Wahyain (`v1.2.5`)
 
-**Offline-First Quranic Study, Lexical Morphology & Comparative Tafseer Workstation**
+**Offline-First Quranic Study, Verbatim Morphology & Comparative Tafseer Workstation**
 
-> **Al-Wahyain** is a high-performance, 100% local-first scholarly workstation for studying the Noble Qur'an across **604 authentic Medina Mushaf pages (QCF V2 & V4 COLRv1 Tajweed)**, **Interactive SVG Syntactic Dependency Treebank (`corpus.quran.com` style) with 10 Sarf Verb Forms**, **Complete Urdu I'rab Treatise of Prof. Hafiz Ahmed Yar (340 passages)**, **114 Complete Surah Introductions & Historical Background in Urdu & English (Sayyid Abul A'la Maududi)**, **Precision Lexical Search Engine (Tanzil-style operators & 114-Surah dispersion heatmap)**, **77,429 morphologically analyzed words**, **9 translations (6 Urdu + 3 English)**, and **6 complete classical & contemporary Urdu Tafaseer (37,416 entries)**—running seamlessly both in the browser and as a cross-platform Desktop Application.
+> **Al-Wahyain** is a local-first scholarly workstation for studying the Noble Qur'an across **604 page-accurate Medina Mushaf pages (`QCF V2` & `QCF V4 COLRv1 Tajweed`)**, **University of Leeds `v0.4` Morphological Analysis (`77,429` words / `128,219` sub-word morphemes)** paired with a **rule-based heuristic SVG Dependency Graph & 10 generated tri-literal *Sarf* Verb Form templates (`I–X`)**, **Prof. Hafiz Ahmed Yar's Urdu *I'rab* Treatise (`340` passages)**, **114 Surah Introductions in Urdu & English**, **Precision Lexical Search (Tanzil-style operators & 114-Surah dispersion heatmap)**, **2 authentic Word-by-Word interlinear gloss sets (`154,858` glosses)**, **9 verse translations (6 Urdu + 3 English)**, and **6 Urdu Tafaseer**—backed by a cryptographic **Sacred Text Preservation Layer** and running both in the browser and as an Electron Desktop Application.
 
+- **License & Provenance**:
+  - Application Source Code: **GNU General Public License v3.0 or later (`GPL-3.0-or-later`)** — see [`LICENSE`](./LICENSE).
+  - Per-Dataset Copyright, Attribution & Redistribution Tiers (`Tier A` Redistributable vs. `Tier D` Local-Only): see [`NOTICE.md`](./NOTICE.md) and [`SOURCES.yaml`](./SOURCES.yaml).
+- **Architecture & Design Map**:
+  - 1-Page System Boundaries & Gates: [`docs/DESIGN_MAP.md`](./docs/DESIGN_MAP.md)
+  - Full Schema, API & Expansion Reference: [`docs/ARCHITECTURE_AND_GUIDE.md`](./docs/ARCHITECTURE_AND_GUIDE.md)
 - **Developer & Architect**: **Abdul Rehman (`@arehman-dev`)**
   - Portfolio Site: [https://arehman-dev.github.io/](https://arehman-dev.github.io/)
   - Personal Editorial Site: [https://arehman-dev.github.io/me/](https://arehman-dev.github.io/me/)
   - GitHub: [https://github.com/arehman-dev](https://github.com/arehman-dev) • [Repository](https://github.com/arehman-dev/al-wahyain)
   - X (Twitter): [https://x.com/arehman_dev](https://x.com/arehman_dev)
-- Deep Technical & Expansion Documentation: See **[`docs/ARCHITECTURE_AND_GUIDE.md`](./docs/ARCHITECTURE_AND_GUIDE.md)** (also accessible in-app via **Sidebar -> Technical Documentation (Docs)**).
 
 ---
 
 ## Core Pillars & Capabilities
 
-1. **Authentic Medina Mushaf Typography (`QCF V2` & `QCF V4 COLRv1 Tajweed`)**:
-   - Every Quranic word across the entire application—including the 15-line Continuous Mushaf, Translation view, Word-by-Word interlinear cards, Morphology Syntactic Tree, Root Explorer modal, Quick-Peek drawer, and Notes—renders using authentic **King Fahd Glorious Quran Printing Complex (KFGQPC) QCF V2 page-specific glyphs** (`p1.woff2` – `p604.woff2`).
-   - One-click **QCF V4 COLRv1 Tajweed mode** dynamically switches to Quran Foundation color-layer vector fonts with theme-aware CSS `font-palette` (`--Light`, `--Dark`, `--Sepia`).
-2. **4 Integrated Study Modes (`1` – `4` Hotkeys)**:
-   - **`1` — Mushaf Mode**: Continuous 604-page, 15-line Medina Mushaf with page-accurate headers, Juz/Hizb/Ruku/Sajdah markers, word-level hover glosses, and synchronized audio highlighting.
-   - **`2` — Translation & Interlinear WBW Mode**: Side-by-side primary and comparative secondary translations (6 Urdu + 3 English) with toggleable classical interlinear Word-by-Word boxes.
-   - **`3` — Morphology & Lexical Concordance Mode**: Complete morphological breakdown of all 77,429 Quranic words (Root, Lemma, POS, Gender/Number/Person/Case/Mood, Decomposed Morpheme Syntactic Graph, and full Quranic Root Concordance).
-   - **`4` — Comparative Tafseer Mode**: Study 6 complete Urdu Tafaseer in either **Single-Author Focus Mode** or **Stacked Comparative Mode** with custom ordering, persistent 3-color text highlighting (`Yellow`, `Sky Blue`, `Light Green`), and interactive cross-reference verse popovers.
-3. **114 Surah Introductions & Historical Context (`0-intro` / Verse 0)**:
-   - Seamlessly integrated into Translation and Tafseer reading modes without boxed cards or foreign styling.
-   - Includes authentic Calligraphic Surah Frontispiece, Revelation Period, Historical Background, and Core Themes in both Urdu and English from Sayyid Abul A'la Maududi's *Tafheem-ul-Quran*.
+1. **Sacred Text Preservation Layer (`Rule Zero: "Preserve, don't improve"`)**:
+   - **Immutable L1 Raw Sources**: Canonical upstream files under `raw/` (including Tanzil Uthmani v1.1 `raw/tanzil/2026-12-16/quran-uthmani.txt` and University of Leeds `raw/leeds-corpus/v0.4/morphology.txt`) are tracked with provenance metadata in [`SOURCES.yaml`](./SOURCES.yaml) and SHA-256 digests in [`manifests/raw.sha256`](./manifests/raw.sha256).
+   - **Startup Cryptographic Gate & Live Quote Verification**: On startup, `server/index.mjs` verifies `manifests/raw.sha256` digests, opens `data/quran_study.db` with `{ readOnly: true }`, and exposes runtime verification endpoints (`/api/integrity`, `/api/verify-quote`, `/api/provenance`).
+   - **Canonical vs. Derived Separation**: Canonical texts (`ayahs.text_tanzil_uthmani`, `ayahs.text_uthmani`, `word_morphemes`) are never stripped or normalized in place; search normalization lives strictly in derived L3 columns/indices (`text_clean`, FTS5 `unicode61 remove_diacritics 2`).
+
+2. **Authentic Medina Mushaf Typography (`QCF V2` & `QCF V4 COLRv1 Tajweed`)**:
+   - Every Quranic word across the 15-line Continuous Mushaf, Translation cards, Word-by-Word interlinear boxes, Morphology view, Root Explorer, and Quick-Peek drawer renders using authentic **King Fahd Glorious Quran Printing Complex (KFGQPC) QCF V2 page-specific glyphs** (`public/fonts/qcf_v2/p1.woff2` – `p604.woff2`).
+   - One-click **QCF V4 COLRv1 Tajweed mode** dynamically loads multi-layer color vector fonts (`/api/fonts/qcf_v4/p{1..604}.woff2`) with theme-aware CSS `font-palette` (`--Light`, `--Dark`, `--Sepia`).
+   - Includes page-accurate Surah headers, all 7 Manzil divisions, all 15 *Sajdah Tilawat* markers, and seeded Ruku/Hizb margin markers on selected Surahs (`src/utils/mushafLayout.ts`).
+
+3. **4 Integrated Study Modes (`1` – `4` Hotkeys)**:
+   - **`1` — Mushaf Mode**: Continuous 604-page, 15-line Medina Mushaf with page-specific glyph layout (`page_number`, `line_number`, `code_v2`, `end_code_v2`), word-level hover glosses, and synchronized per-word audio highlighting.
+   - **`2` — Translation & Interlinear WBW Mode**: Side-by-side primary and comparative secondary translations (6 Urdu + 3 English in local workspaces) with toggleable interlinear Word-by-Word boxes (**2 authentic WBW gloss sets**: Hafiz Nazar Ahmad Urdu + English WBW).
+   - **`3` — Morphology, Urdu *I'rab* & Root Concordance Mode**:
+     - Verbatim **University of Leeds Quranic Arabic Corpus `v0.4`** sub-word analysis across all `77,429` words (`128,219` `PREFIX`/`STEM`/`SUFFIX` segments in `word_morphemes`, `STEM`-accurate POS tags, roots, and lemmas).
+     - Paired with a **rule-based heuristic SVG syntactic dependency visualization** (`server/corpusTreebank.mjs`) and **generated tri-literal *Sarf* conjugation templates (Forms `I–X`)**, clearly distinguished from verbatim Leeds annotations.
+     - Includes `340` classical Urdu *I'rab* & *Lughat* passages by Prof. Hafiz Ahmed Yar (`urdu_irab_ahmedyar`).
+   - **`4` — Comparative Tafseer Mode**: Study 6 Urdu Tafaseer in **Single-Author Focus Mode** or **Stacked Comparative Mode** with custom ordering, persistent 3-color text highlighting (`Yellow`, `Sky Blue`, `Light Green`), and interactive cross-reference verse popovers.
+
 4. **Dual-Database Local Engine (`quran_study.db` + `user_study.db`)**:
-   - Powered by Node.js native `node:sqlite` (`DatabaseSync`) with SQLite FTS5 full-text search (`unicode61 remove_diacritics 2`).
-   - Separates the **447 MB read-only scholarly corpus** (`data/quran_study.db`) from the **writable user database** (`user_study.db` via `ATTACH DATABASE ... AS user_db`), ensuring personal bookmarks, notes, and Tafsir highlights are never overwritten during application updates.
+   - Powered by Node.js built-in `node:sqlite` (`DatabaseSync`) with SQLite FTS5 (`unicode61 remove_diacritics 2`).
+   - Separates the **read-only scholarly corpus** (`data/quran_study.db`, opened `{ readOnly: true }` and attached `?mode=ro` as `corpus_db`) from the **writable user study database** (`data/user_study.db`), ensuring personal bookmarks, notes, and Tafsir highlights are never overwritten by corpus rebuilds.
 
 ---
 
-## Bundled Offline Corpus Summary
+## Local Corpus Summary & Redistribution Tiers
 
-| Dataset Category | Included Works / Count | Details |
+> **Important Licensing Note**: Public Git commits and open-source releases include **only `Tier A` / `Tier B` redistributable sources** (Tanzil Uthmani text, Leeds `v0.4` morphology under GPL-3.0, open fonts, and public-domain classical translations). Modern copyrighted translations and Urdu *Tafaseer* (`Tier D`) listed below are supported in private local `data/quran_study.db` workspaces for personal/educational study and are **excluded from public redistribution** (see [`NOTICE.md`](./NOTICE.md)).
+
+| Dataset Category | Count | Details & Provenance |
 | :--- | :--- | :--- |
-| **Quranic Script & Pages** | **114 Surahs • 6,236 Ayahs • 604 Pages** | Uthmani script, Indopak script, QCF V2 glyph codes (`code_v2`), verse-end markers (`end_code_v2`), and 15-line Mushaf layout coordinates. |
-| **Surah Introductions** | **114 Complete Surah Introductions** | Complete Urdu & English scholarly introductions by Sayyid Abul A'la Maududi (*Tafheem-ul-Quran*) covering Name, Period of Revelation, Historical Background, and Themes. |
-| **Morphology & Roots** | **77,429 Words • 1,648 Roots** | University of Leeds Quranic Arabic Corpus morphology, Arabic grammar templates, and root concordance. |
-| **Urdu Translations (6)** | **37,416 Verse Translations** | 1. Mufti Muhammad Taqi Usmani (`taqi_usmani`)<br>2. Sayyid Abul A'la Maududi (`maududi`)<br>3. Maulana Muhammad Junagarhi (`junagarhi`)<br>4. Shaykh al-Hind Mahmud al-Hasan (`mahmud_hasan`)<br>5. Dr. Israr Ahmad (`israr_ahmad`)<br>6. Fateh Muhammad Jalandhari (`jalandhari`) |
-| **English Translations (3)** | **18,708 Verse Translations** | 1. Saheeh International (`sahih_intl`)<br>2. Mufti Taqi Usmani English (`taqi_usmani_en`)<br>3. Prof. M.A.S. Abdel Haleem (`abdel_haleem`) |
-| **Word-by-Word Glosses (4)** | **309,716 Word Glosses** | 1. Hafiz Nazar Ahmad Urdu WBW (`ur`)<br>2. Hafiz Salahuddin Yusuf Extended Urdu WBW (`ur2`)<br>3. Saheeh International English WBW (`en`)<br>4. Quranic Corpus English Gloss (`en2`) |
-| **Complete Urdu Tafaseer (6)** | **37,416 Per-Ayah Commentaries** | 1. **Bayan-ul-Quran** — Dr. Israr Ahmad (`bayan`)<br>2. **Tafheem-ul-Quran** — Sayyid Abul A'la Maududi (`tafheem`)<br>3. **Ma'ariful Quran** — Mufti Muhammad Shafi Usmani (`maarifulquran`)<br>4. **Tafsir Ibn Kathir** — Hafiz Ibn Kathir / Maulana Muhammad Junagarhi (`ibnkathir`)<br>5. **Tafsir As-Sa'di** — Shaykh Abdur-Rahman al-Sa'di (`saadi`)<br>6. **Taysir-ul-Quran** — Maulana Abdur-Rahman Kilani (`taisirulquran`) |
+| **Quranic Script & Pages** | **114 Surahs • 6,236 Ayahs • 604 Pages** | Verbatim Tanzil Uthmani v1.1 (`text_tanzil_uthmani`), KFGQPC/Quran.Foundation Uthmani (`text_uthmani`), Indo-Pak script (`text_indopak`), QCF V2 glyph codes (`code_v2`, `end_code_v2`), and 15-line Mushaf coordinates. |
+| **Morphology & Roots** | **77,429 Words • 128,219 Morphemes • 1,648+ Roots** | Verbatim University of Leeds Quranic Arabic Corpus `v0.4` (`GPL-3.0`) in `word_morphemes` + `words` (`STEM`-accurate POS), paired with rule-based heuristic dependency arcs & generated Forms `I–X` *Sarf* templates. |
+| **Authentic Word-by-Word Glosses (2)** | **154,858 Word Glosses** | 1. Hafiz Nazar Ahmad Urdu WBW (`translation_ur` — `77,429` words)<br>2. English Word-by-Word Gloss (`translation_en` — `77,429` words) |
+| **Urdu Translations (6)** | **37,416 Verse Translations** | **Public Domain (`Tier A`)**: Fateh Muhammad Jalandhari (`jalandhari`, `quran.com:234`), Maulana Muhammad Junagarhi (`junagarhi`), Shaykh al-Hind Mahmud al-Hasan (`mahmud_hasan`).<br>**Local-Only (`Tier D`)**: Mufti Muhammad Taqi Usmani (`taqi_usmani`), Sayyid Abul A'la Maududi (`maududi`), Dr. Israr Ahmad (`israr_ahmad`). |
+| **English Translations (3)** | **18,708 Verse Translations** | **Local-Only (`Tier D`)**: Saheeh International (`sahih_intl`), Mufti Taqi Usmani English (`taqi_usmani_en`), Prof. M.A.S. Abdel Haleem (`abdel_haleem`, © OUP). |
+| **Urdu Tafaseer (6) & Surah Intros** | **37,623 Commentary Rows • 114 Surah Intros** | **Local-Only (`Tier D`)**: *Bayan-ul-Quran* (`bayan_ul_quran`), *Tafheem-ul-Quran* (`tafheem`, incl. 114 Urdu/English Surah Introductions), *Ma'ariful Quran* (`maarif`), *Tafsir Ibn Kathir* (`ibn_kathir`), *Tafsir As-Sa'di* (`saadi`), *Taysir-ul-Quran* (`tayseer`), plus Prof. Hafiz Ahmed Yar's Urdu *I'rab* (`340` passages). |
 
 ---
 
-## Quick Start (Web & Desktop Workflows)
+## Quick Start & Verification Gates (`G1` – `G6`)
 
-### 1. Web Application Workflow (Default)
+### 1. Web Application Workflow (Node.js 22+ / Node.js 24 Recommended)
 ```bash
 # Install dependencies
 npm install
+
+# Run TypeScript typecheck and Sacred Text Verification Gates (G1–G6)
+npm run typecheck
+npm test
 
 # Start both the Node.js SQLite Backend (port 3001) and Vite Frontend (port 5173)
 npm run start
 ```
 - **Frontend UI**: `http://localhost:5173`
-- **Backend SQLite API**: `http://localhost:3001/api/...`
+- **Backend SQLite & Integrity API**: `http://localhost:3001/api/integrity`
 
-### 2. Desktop Application Workflow (Electron + `electron-builder`)
-The desktop runtime uses `electron/main.mjs`, `electron/preload.cjs`, and `electron-builder.yml` without altering the web workflow:
+### 2. Verification Suite (`npm test` — Gates `G1`–`G6` & API Security)
+- **`G1` — No Generated Content, Governance & Provenance Gate**: Verifies `SOURCES.yaml`, `LICENSE`, `NOTICE.md`, `docs/DESIGN_MAP.md`, and `manifests/raw.sha256` exist and are non-empty; enforces no `>300`-char string literals in `scripts/`; and verifies `corpus_provenance` is populated (`>= 15` rows) while synthetic `translation_ur_2` / `translation_en_2` WBW columns are cleared.
+- **`G2` — Raw SHA-256 Fixity Gate**: Verifies every L1 raw file matches its cryptographic SHA-256 digest in `manifests/raw.sha256`.
+- **`G3` & `G5` — Lossless Tanzil Round-Trip, Canonical Spot Checks & Fail-Closed Mutation Proof**: Verifies lossless Tanzil Uthmani v1.1 parsing (`114` Surahs, `6,236` Ayahs), canonical spot checks (`1:1`, `2:255`, `112:1–4`), byte-for-byte DB match, and fail-closed proof that `verifySacredTextIntegrity` & `verifyQuote` reject 1-char mutations.
+- **`G4` — Structural Completeness & Translation Integrity Gate**: Verifies `114` Surahs, `6,236` Ayahs, `77,429` words, `128,219` `word_morphemes`, `56,124` translations (`9 × 6,236`), `UNIQUE` index (`idx_translations_unique`), `0` Hebrew codepoints, and `0` NULL `resource_id` / `author_name` values.
+- **`G6` — Script Hygiene, `STEM` Morphology, User-DB Isolation & Sarf Paradigm (`I–X`) Gate**: Verifies `0` BOM/bidi marks in `ayahs`, `0` prefix POS tags on rooted words, no user tables (`bookmarks`, `notes`, `highlights`) in `quran_study.db`, and canonical generated Forms `I–X` Sarf templates.
+- **API Security & Runtime Gate (`tests/api_security.test.mjs`)**: Verifies loopback CORS (`403`), CSRF `Content-Type` (`415`), malformed JSON (`400`), `reciter` & static path-traversal blocking (`400`/`403`), `/api/integrity`, `/api/verify-quote`, and HTML CSP headers.
+
+### 3. Desktop Application Workflow (Electron + `electron-builder`)
 ```bash
-# Install Electron & electron-builder (first time only when packaging desktop builds)
-npm install -D electron electron-builder
-
 # Launch the compiled Desktop App locally
 npm run desktop:start
 
@@ -81,29 +103,23 @@ npm run desktop:build
 
 ```text
 al-wahyain/
-├── data/
-│   ├── quran_study.db            # 447 MB Read-Only Scholarly Corpus SQLite + FTS5 Database
-│   └── user_study.db             # Auto-created Writable User DB (Bookmarks, Notes, Highlights)
+├── .github/workflows/ci.yml      # Node 24 CI: >50MB blob guard, typecheck, build & test gates
+├── raw/                          # L1 Immutable Raw Sources (Tanzil Uthmani, Leeds v0.4 morphology)
+├── manifests/raw.sha256          # Cryptographic SHA-256 digests verified at server startup & G2
+├── SOURCES.yaml                  # Complete machine-readable provenance & licensing manifest
+├── LICENSE                       # GNU General Public License v3.0 (GPL-3.0-or-later)
+├── NOTICE.md                     # Per-dataset copyright, attribution & Tier A–D redistribution notice
+├── data/                         # Git-ignored local SQLite databases & on-demand audio cache
+│   ├── quran_study.db            # Read-Only Scholarly Corpus SQLite + FTS5 Database (L2 + L3)
+│   └── user_study.db             # Auto-created Writable User DB (L4: Bookmarks, Notes, Highlights)
 ├── docs/
-│   └── ARCHITECTURE_AND_GUIDE.md # Deep Technical Architecture, Scripts, Schema & Expansion Guide
-├── electron/
-│   ├── main.mjs                  # Electron Main Process (Dual-DB paths, ephemeral loopback port, window state)
-│   └── preload.cjs               # Secure ContextBridge (window.electronAPI)
-├── public/
-│   └── fonts/                    # Offline Fonts (604 QCF V2 + QCF V4 Tajweed + IBM Plex Sans Arabic)
-├── scripts/                      # 12 Data Fetching, Normalization, Seeding & FTS5 Indexing Scripts
-├── server/
-│   ├── index.mjs                 # Zero-dependency Node.js HTTP + node:sqlite API & Static Server
-│   └── start.mjs                 # Unified Launcher for Web Dev (spawns API server + Vite)
-├── src/
-│   ├── components/               # Modular React UI Components (3-Bar Glassmorphic System, Views, Modals)
-│   ├── types/                    # TypeScript Interfaces (quran.ts)
-│   ├── utils/                    # QCF Font Loader, Mushaf Layout Metadata, Morphological Parser
-│   ├── App.tsx                   # Central State, Keyboard Hotkeys, Cross-View Synchronization
-│   └── index.css                 # Typography Rules, Glassmorphic Bars, COLRv1 Palettes & 4 Themes
-├── electron-builder.yml          # Desktop Packaging Config (extraResources outside app.asar)
-├── tailwind.config.js            # Unified Font Stacks (IBM Plex Sans Arabic, Montserrat, QCF V2)
-└── package.json                  # Web & Desktop Scripts
+│   ├── DESIGN_MAP.md             # 1-Page System Boundaries, L1–L4 Promise & Gates G1–G6
+│   └── ARCHITECTURE_AND_GUIDE.md # Actual Schema, REST API Contract, Scripts & Expansion Guide
+├── electron/                     # Electron Main Process (ephemeral loopback port) & Preload Bridge
+├── public/fonts/                 # Offline Fonts (604 QCF V2 + cached QCF V4 COLRv1 + IBM Plex Sans Arabic)
+├── scripts/                      # Corpus Ingestion, Verification, Provenance & FTS5 Rebuild Scripts
+├── server/                       # Zero-framework Node.js HTTP + node:sqlite API, Search & Treebank Engine
+└── src/                          # React 19 + TypeScript UI (4 Study Modes, Modals, QCF Font Loader)
 ```
 
 ---

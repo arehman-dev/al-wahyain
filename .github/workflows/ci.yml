@@ -1,0 +1,53 @@
+name: CI Verification & Sacred Text Gates
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Build, Typecheck & Gates (Node 24)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check for tracked blobs exceeding 50 MB
+        run: |
+          LARGE_FILES=$(git ls-files -z | xargs -0 -I{} bash -c '
+            if [ -f "$1" ]; then
+              SIZE=$(wc -c < "$1")
+              if [ "$SIZE" -gt 52428800 ]; then
+                echo "$1 ($SIZE bytes)"
+              fi
+            fi
+          ' _ {})
+          if [ -n "$LARGE_FILES" ]; then
+            echo "Error: Tracked files exceeding 50 MB detected:"
+            echo "$LARGE_FILES"
+            exit 1
+          fi
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Production frontend build
+        run: npm run build
+
+      - name: Run Sacred Text & Integrity Verification Suite
+        run: npm test
