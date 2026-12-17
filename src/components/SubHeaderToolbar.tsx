@@ -14,9 +14,10 @@ import {
   FileEdit,
   Focus,
   Languages,
+  HelpCircle,
   X
 } from 'lucide-react';
-import { Surah, AppMode, TafsirLayoutMode } from '../types/quran';
+import { Surah, AppMode, TafsirLayoutMode, WbwLanguage } from '../types/quran';
 import { NavArrowMode } from '../types/shortcuts';
 
 interface SubHeaderToolbarProps {
@@ -24,7 +25,7 @@ interface SubHeaderToolbarProps {
   currentSurahId: number;
   currentAyahNumber: number;
   onSelectSurah: (id: number) => void;
-  onSelectAyah: (num: number) => void;
+  onSelectAyah: (num: number, surahId?: number) => void;
   onPrevSurah: () => void;
   onNextSurah: () => void;
   onPrevAyah: () => void;
@@ -45,6 +46,7 @@ interface SubHeaderToolbarProps {
   onPageSelect?: (page: number) => void;
   showTajweed?: boolean;
   onToggleTajweed?: () => void;
+  onOpenTajweedLegend?: () => void;
 
   // Translation specific
   showWordByWord?: boolean;
@@ -53,8 +55,8 @@ interface SubHeaderToolbarProps {
   onSelectTranslationAuthor?: (authorId: string) => void;
   secondaryTranslationAuthor?: string | null;
   onSelectSecondaryTranslationAuthor?: (authorId: string | null) => void;
-  wbwLanguage?: 'both' | 'ur' | 'en' | 'ur2' | 'en2';
-  onSelectWbwLanguage?: (lang: 'both' | 'ur' | 'en' | 'ur2' | 'en2') => void;
+  wbwLanguage?: WbwLanguage;
+  onSelectWbwLanguage?: (lang: WbwLanguage) => void;
 
   // Tafsir specific
   onOpenTafsirSettings?: () => void;
@@ -88,6 +90,7 @@ export const SubHeaderToolbar: React.FC<SubHeaderToolbarProps> = ({
   onPageSelect,
   showTajweed = false,
   onToggleTajweed,
+  onOpenTajweedLegend,
   showWordByWord = false,
   onToggleWordByWord,
   selectedTranslationAuthor = 'taqi_usmani',
@@ -133,8 +136,7 @@ export const SubHeaderToolbar: React.FC<SubHeaderToolbarProps> = ({
     if (matchIntro && !isQuranOrSarf) {
       const sId = parseInt(matchIntro[1], 10);
       if (sId >= 1 && sId <= 114) {
-        onSelectSurah(sId);
-        setTimeout(() => onSelectAyah(0), 30);
+        onSelectAyah(0, sId);
         setFastJumpText('');
         setFastJumpError(false);
         return;
@@ -147,8 +149,7 @@ export const SubHeaderToolbar: React.FC<SubHeaderToolbarProps> = ({
       const aNum = parseInt(matchKey[2], 10);
       const targetSurah = surahs.find(s => s.id === sId);
       if (targetSurah && aNum >= minAyah && aNum <= targetSurah.verses_count) {
-        onSelectSurah(sId);
-        setTimeout(() => onSelectAyah(aNum), 30);
+        onSelectAyah(aNum, sId);
         setFastJumpText('');
         setFastJumpError(false);
         return;
@@ -388,19 +389,33 @@ export const SubHeaderToolbar: React.FC<SubHeaderToolbarProps> = ({
             )}
           </div>
 
-          {/* 4. Left-Most in Center Group: Global Tajweed V4 COLRv1 Icon Toggle */}
+          {/* 4. Left-Most in Center Group: Global Tajweed V4 COLRv1 Icon Toggle + Color Key Legend */}
           {onToggleTajweed && (
-            <button
-              onClick={onToggleTajweed}
-              title={showTajweed ? 'Disable Tajweed' : 'Enable Tajweed (QCF V4 COLRv1)'}
-              aria-label="Tajweed Mode"
-              className={`w-[26px] h-[26px] rounded-md flex items-center justify-center cursor-pointer relative ${
-                showTajweed ? 'btn-bar btn-bar-active' : 'btn-bar hover:border-[#2ca4ab] hover:text-[#2ca4ab]'
-              }`}
-            >
-              <Palette className="w-3.5 h-3.5" strokeWidth={1.75} />
-              {showTajweed && <span className="micro-dot" />}
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={onToggleTajweed}
+                title={showTajweed ? 'Disable Tajweed' : 'Enable Tajweed (QCF V4 COLRv1)'}
+                aria-label="Tajweed Mode"
+                className={`w-[26px] h-[26px] rounded-md flex items-center justify-center cursor-pointer relative ${
+                  showTajweed ? 'btn-bar btn-bar-active' : 'btn-bar hover:border-[#2ca4ab] hover:text-[#2ca4ab]'
+                }`}
+              >
+                <Palette className="w-3.5 h-3.5" strokeWidth={1.75} />
+                {showTajweed && <span className="micro-dot" />}
+              </button>
+
+              {showTajweed && onOpenTajweedLegend && (
+                <button
+                  onClick={onOpenTajweedLegend}
+                  title="رموزِ تجوید — View COLRv1 Tajweed Color Key & Rules"
+                  aria-label="Tajweed Color Legend"
+                  className="h-[26px] px-1.5 rounded-md flex items-center gap-1 btn-bar hover:border-[#2ca4ab] hover:text-[#0e7490] dark:hover:text-[#2ca4ab] text-[10px] font-bold cursor-pointer"
+                >
+                  <HelpCircle className="w-3.5 h-3.5 text-[#2ca4ab]" strokeWidth={1.75} />
+                  <span className="hidden md:inline">رموزِ تجوید</span>
+                </button>
+              )}
+            </div>
           )}
 
         </div>
@@ -509,6 +524,21 @@ export const SubHeaderToolbar: React.FC<SubHeaderToolbarProps> = ({
                   <Languages className="w-3.5 h-3.5" strokeWidth={1.75} />
                   {showWordByWord && <span className="micro-dot" />}
                 </button>
+              )}
+
+              {showWordByWord && onSelectWbwLanguage && (
+                <div className="btn-bar h-[26px] hidden lg:flex items-center rounded-md px-1.5">
+                  <select
+                    value={wbwLanguage}
+                    onChange={(e) => onSelectWbwLanguage(e.target.value as WbwLanguage)}
+                    aria-label="Word-by-Word Gloss Language"
+                    className="bg-transparent text-[11px] font-semibold text-slate-700 dark:text-slate-300 focus:outline-none cursor-pointer hover:text-[#0e7490] dark:hover:text-[#2ca4ab]"
+                  >
+                    <option value="both" className="dark:bg-slate-900">اردو + EN</option>
+                    <option value="ur" className="dark:bg-slate-900">حافظ نذر احمد (اردو)</option>
+                    <option value="en" className="dark:bg-slate-900">English WBW</option>
+                  </select>
+                </div>
               )}
             </div>
           )}

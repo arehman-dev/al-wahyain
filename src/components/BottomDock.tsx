@@ -52,6 +52,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
   onChangeHorizontalPadding
 }) => {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const lastWordIndexRef = useRef<number | null>(null);
   const [playbackRate, setPlaybackRate] = useState<number>(1.0);
   const [repeatCount, setRepeatCount] = useState<number>(1);
   const [currentRepeat, setCurrentRepeat] = useState<number>(1);
@@ -61,6 +62,10 @@ export const BottomDock: React.FC<BottomDockProps> = ({
 
   // Sync audio source
   useEffect(() => {
+    if (lastWordIndexRef.current !== null) {
+      lastWordIndexRef.current = null;
+      onWordTimeUpdate(null);
+    }
     if (!audioRef.current || !currentAyah?.audio_url) {
       setCurrentTime(0);
       setDuration(0);
@@ -93,11 +98,17 @@ export const BottomDock: React.FC<BottomDockProps> = ({
 
     const timeMs = cur * 1000;
 
+    let nextWordIndex: number | null = null;
     if (currentAyah?.audio_segments && currentAyah.audio_segments.length > 0) {
       const activeSegment = currentAyah.audio_segments.find(
         ([, , start, end]) => timeMs >= start && timeMs <= end
       );
-      onWordTimeUpdate(activeSegment ? activeSegment[0] : null);
+      nextWordIndex = activeSegment ? activeSegment[0] : null;
+    }
+
+    if (nextWordIndex !== lastWordIndexRef.current) {
+      lastWordIndexRef.current = nextWordIndex;
+      onWordTimeUpdate(nextWordIndex);
     }
   };
 
@@ -127,6 +138,10 @@ export const BottomDock: React.FC<BottomDockProps> = ({
   const progressPercent = duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0;
 
   const handleEnded = () => {
+    if (lastWordIndexRef.current !== null) {
+      lastWordIndexRef.current = null;
+      onWordTimeUpdate(null);
+    }
     if (repeatCount === Infinity || currentRepeat < repeatCount) {
       setCurrentRepeat(prev => prev + 1);
       if (audioRef.current) {

@@ -15,7 +15,8 @@ import {
   Eye, 
   Menu,
   SlidersHorizontal,
-  ShieldCheck
+  ShieldCheck,
+  BarChart3
 } from 'lucide-react';
 import { AppMode, ReadingTheme } from '../types/quran';
 
@@ -25,6 +26,7 @@ interface HeaderProps {
   activeMode: AppMode;
   onChangeMode: (mode: AppMode) => void;
   onOpenSearch: () => void;
+  onOpenLexicalSearch?: () => void;
   onOpenStudySuite: () => void;
   onOpenShortcuts: () => void;
   onOpenSidebar: (tab?: SidebarTab) => void;
@@ -39,6 +41,7 @@ export const Header: React.FC<HeaderProps> = ({
   activeMode,
   onChangeMode,
   onOpenSearch,
+  onOpenLexicalSearch,
   onOpenStudySuite,
   onOpenShortcuts,
   onOpenSidebar,
@@ -125,16 +128,29 @@ export const Header: React.FC<HeaderProps> = ({
             )}
           </button>
 
-          {/* 4. Search (Ctrl+K) */}
+          {/* 4. Search Omnibar (Ctrl+K) */}
           <button
             onClick={onOpenSearch}
-            title="Fast Search [Ctrl+K]"
+            title="Quick Jump & Command Bar [Ctrl+K]"
             aria-label="Quran Search"
             className="h-[26px] px-2 rounded-md flex items-center gap-1.5 btn-bar hover:border-[#2ca4ab] hover:text-[#0e7490] dark:hover:text-[#2ca4ab] text-xs font-medium cursor-pointer"
           >
             <Search className="w-3.5 h-3.5 text-[#2ca4ab] shrink-0" strokeWidth={1.75} />
             <span className="hidden sm:inline">تلاش</span>
           </button>
+
+          {/* 5. Advanced Lexical Search & 114-Surah Dispersion Heatmap (Ctrl+Shift+F) */}
+          {onOpenLexicalSearch && (
+            <button
+              onClick={onOpenLexicalSearch}
+              title="Advanced Lexical Search & 114-Surah Dispersion Heatmap [Ctrl+Shift+F]"
+              aria-label="Advanced Lexical Search"
+              className="h-[26px] px-2 rounded-md flex items-center gap-1 btn-bar hover:border-[#2ca4ab] hover:text-[#0e7490] dark:hover:text-[#2ca4ab] text-xs font-medium cursor-pointer"
+            >
+              <BarChart3 className="w-3.5 h-3.5 text-[#2ca4ab] shrink-0" strokeWidth={1.75} />
+              <span className="hidden lg:inline">معجم</span>
+            </button>
+          )}
         </div>
 
         {/* ======================================================== */}

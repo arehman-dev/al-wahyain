@@ -21,6 +21,7 @@ const SourcesAttributionModal = lazy(() => import('./components/SourcesAttributi
 const StudySuiteModal = lazy(() => import('./components/StudySuiteModal').then(m => ({ default: m.StudySuiteModal })));
 const ExportShareModal = lazy(() => import('./components/ExportShareModal').then(m => ({ default: m.ExportShareModal })));
 const OmnibarModal = lazy(() => import('./components/OmnibarModal').then(m => ({ default: m.OmnibarModal })));
+const SearchModal = lazy(() => import('./components/SearchModal').then(m => ({ default: m.SearchModal })));
 const KeyboardShortcutsModal = lazy(() => import('./components/KeyboardShortcutsModal').then(m => ({ default: m.KeyboardShortcutsModal })));
 import { 
   getStoredNavArrowMode, 
@@ -39,6 +40,7 @@ import {
   ReadingTheme,
   TafsirLayoutMode,
   OverallReadingMode,
+  WbwLanguage,
   Bookmark, 
   AyahNote, 
   TafsirHighlight, 
@@ -89,8 +91,17 @@ export const App: React.FC = () => {
   const [secondaryTranslationAuthor, setSecondaryTranslationAuthor] = useState<string | null>(() => {
     return localStorage.getItem('qs_secondary_translation_author') || null;
   });
-  const [wbwLanguage, setWbwLanguage] = useState<'both' | 'ur' | 'en' | 'ur2' | 'en2'>(() => {
-    return (localStorage.getItem('qs_wbw_lang') as any) || 'both';
+  const [wbwLanguage, setWbwLanguage] = useState<WbwLanguage>(() => {
+    const saved = localStorage.getItem('qs_wbw_lang');
+    if (saved === 'ur' || saved === 'ur2') {
+      if (saved === 'ur2') localStorage.setItem('qs_wbw_lang', 'ur');
+      return 'ur';
+    }
+    if (saved === 'en' || saved === 'en2') {
+      if (saved === 'en2') localStorage.setItem('qs_wbw_lang', 'en');
+      return 'en';
+    }
+    return 'both';
   });
   const [themeMode, setThemeMode] = useState<ReadingTheme>(() => {
     const saved = localStorage.getItem('qs_theme_mode');
@@ -229,6 +240,8 @@ export const App: React.FC = () => {
   const [showTajweedLegend, setShowTajweedLegend] = useState<boolean>(false);
   const [showAttributions, setShowAttributions] = useState<boolean>(false);
   const [showSearchModal, setShowSearchModal] = useState<boolean>(false);
+  const [showLexicalSearch, setShowLexicalSearch] = useState<boolean>(false);
+  const [lexicalSearchInitialQuery, setLexicalSearchInitialQuery] = useState<string>('');
   const [showStudySuiteModal, setShowStudySuiteModal] = useState<boolean>(false);
   const [showNoteDrawer, setShowNoteDrawer] = useState<boolean>(false);
   const [showExportModal, setShowExportModal] = useState<boolean>(false);
@@ -321,11 +334,9 @@ export const App: React.FC = () => {
     verse_key: `${currentSurahId}:0-intro`,
     text_uthmani: `مقدمة سورة ${currentSurah.name_arabic}`,
     text_indopak: `مقدمہ سورت ${currentSurah.name_urdu}`,
+    text_tajweed: '',
     page_madani: 1,
-    juz_number: 1,
-    hizb_number: 1,
-    rub_el_hizb: 1,
-    sajdah: false,
+    page_indopak: 1,
     translations: [],
     words: []
   } : null);
@@ -416,7 +427,8 @@ export const App: React.FC = () => {
   };
 
   const handleSelectAyah = (num: number, surahId?: number) => {
-    if (surahId && surahId !== currentSurahId) {
+    if (surahId !== undefined && surahId !== currentSurahId) {
+      setIsPlaying(false);
       setCurrentSurahId(surahId);
     }
     const isQuranOrSarfMode = activeMode === 'quran' || activeMode === 'mushaf' || activeMode === 'sarf' || activeMode === 'morphology';
@@ -526,10 +538,24 @@ export const App: React.FC = () => {
         return;
       }
 
+      // Search: Advanced Lexical Search & Dispersion Heatmap (Ctrl+Shift+F / custom key)
+      const lexicalSearchKey = getEffectiveShortcut('search_lexical', customShortcuts, navArrowMode);
+      if (
+        eventMatchesShortcut(e, lexicalSearchKey) ||
+        ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'f')
+      ) {
+        e.preventDefault();
+        setShowSearchModal(false);
+        setLexicalSearchInitialQuery('');
+        setShowLexicalSearch(prev => !prev);
+        return;
+      }
+
       // Search: Omnibar (Ctrl+K / custom key)
       const searchKey = getEffectiveShortcut('search_omnibar', customShortcuts, navArrowMode);
-      if (eventMatchesShortcut(e, searchKey) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) {
+      if (eventMatchesShortcut(e, searchKey) || ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'k')) {
         e.preventDefault();
+        setShowLexicalSearch(false);
         setShowSearchModal(prev => !prev);
         return;
       }
@@ -667,6 +693,10 @@ export const App: React.FC = () => {
             setShowSidebar(true);
           }}
           onOpenSearch={() => setShowSearchModal(true)}
+          onOpenLexicalSearch={() => {
+            setLexicalSearchInitialQuery('');
+            setShowLexicalSearch(true);
+          }}
           onOpenStudySuite={() => setShowStudySuiteModal(true)}
           onOpenShortcuts={() => setShowShortcutsModal(true)}
           isZenMode={isZenMode}
@@ -703,6 +733,7 @@ export const App: React.FC = () => {
           onPageSelect={setActiveMushafPage}
           showTajweed={showTajweed}
           onToggleTajweed={() => setShowTajweed(prev => !prev)}
+          onOpenTajweedLegend={() => setShowTajweedLegend(true)}
           showWordByWord={showWordByWord}
           onToggleWordByWord={() => setShowWordByWord(prev => !prev)}
           selectedTranslationAuthor={selectedTranslationAuthor}
@@ -991,6 +1022,7 @@ export const App: React.FC = () => {
         onResetShortcuts={handleResetShortcuts}
         showTajweed={showTajweed}
         onToggleTajweed={() => setShowTajweed(prev => !prev)}
+        onOpenTajweedLegend={() => setShowTajweedLegend(true)}
         showWordByWord={showWordByWord}
         onToggleWordByWord={() => setShowWordByWord(prev => !prev)}
         fontSize={fontSize}
@@ -1133,8 +1165,27 @@ export const App: React.FC = () => {
             onChangeTheme={(theme) => setThemeMode(theme)}
             onToggleZenMode={() => setIsZenMode(prev => !prev)}
             onToggleTajweed={() => setShowTajweed(prev => !prev)}
+            onOpenTajweedLegend={() => setShowTajweedLegend(true)}
+            onOpenAdvancedSearch={(initialQuery) => {
+              setLexicalSearchInitialQuery(initialQuery || '');
+              setShowLexicalSearch(true);
+            }}
             onToggleScript={() => {}}
             onSelectReadingMode={(mode) => setOverallReadingMode(mode)}
+          />
+        )}
+
+        {/* Advanced Lexical Search & 114-Surah Dispersion Heatmap Modal */}
+        {showLexicalSearch && (
+          <SearchModal
+            isOpen={showLexicalSearch}
+            onClose={() => setShowLexicalSearch(false)}
+            initialQuery={lexicalSearchInitialQuery}
+            onSelectResult={(surahId, ayahNumber) => {
+              handleSelectSurah(surahId);
+              handleSelectAyah(ayahNumber);
+              setShowLexicalSearch(false);
+            }}
           />
         )}
 

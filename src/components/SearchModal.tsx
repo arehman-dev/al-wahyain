@@ -27,14 +27,16 @@ interface SearchModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSelectResult: (surahId: number, ayahNumber: number) => void;
+  initialQuery?: string;
 }
 
 export const SearchModal: React.FC<SearchModalProps> = ({
   isOpen,
   onClose,
-  onSelectResult
+  onSelectResult,
+  initialQuery = ''
 }) => {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
   const [searchTab, setSearchTab] = useState<'lexical' | 'tafsir' | 'thematic'>('lexical');
   const [strictDiacritics, setStrictDiacritics] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -55,6 +57,12 @@ export const SearchModal: React.FC<SearchModalProps> = ({
 
   const inputRef = useRef<HTMLInputElement>(null);
   const autocompleteRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isOpen && initialQuery) {
+      setQuery(initialQuery);
+    }
+  }, [isOpen, initialQuery]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -201,7 +209,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
               searchTab === 'lexical'
                 ? "لفظی تلاش (مثلاً: كتب، root:رحم، مس*ون، \"رسول الله\"، كتاب | ميزان)..."
                 : searchTab === 'tafsir'
-                ? "۵ مستند تفاسیر میں تلاش کریں..."
+                ? "۶ مستند تفاسیر میں تلاش کریں..."
                 : "مضامینِ قرآن میں تلاش کریں..."
             }
             className="flex-1 bg-transparent border-none outline-none text-base sm:text-lg text-slate-900 dark:text-white placeholder-slate-400 font-medium"
@@ -374,7 +382,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
               }`}
             >
               <Layers className="w-4 h-4" />
-              <span>۵ تفاسیر کا مواد FTS5 {tafsirResults.length > 0 ? `(${tafsirResults.length})` : ''}</span>
+              <span>۶ تفاسیر کا مواد FTS5 {tafsirResults.length > 0 ? `(${tafsirResults.length})` : ''}</span>
             </button>
             <button
               onClick={() => setSearchTab('thematic')}

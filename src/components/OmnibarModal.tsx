@@ -18,7 +18,8 @@ import {
   Palette, 
   Bookmark, 
   Loader2,
-  FileText
+  FileText,
+  BarChart3
 } from 'lucide-react';
 import { Surah, AppMode, ReadingTheme, OverallReadingMode, SearchResultQuran, SearchResultTafsir } from '../types/quran';
 import { searchLexical, searchTafsir } from '../services/api';
@@ -35,6 +36,8 @@ interface OmnibarModalProps {
   onChangeTheme?: (theme: ReadingTheme) => void;
   onToggleZenMode?: () => void;
   onToggleTajweed?: () => void;
+  onOpenTajweedLegend?: () => void;
+  onOpenAdvancedSearch?: (initialQuery?: string) => void;
   onToggleScript?: () => void;
   onSelectReadingMode?: (mode: OverallReadingMode) => void;
 }
@@ -59,6 +62,8 @@ export const OmnibarModal: React.FC<OmnibarModalProps> = ({
   onChangeTheme,
   onToggleZenMode,
   onToggleTajweed,
+  onOpenTajweedLegend,
+  onOpenAdvancedSearch,
   onToggleScript,
   onSelectReadingMode
 }) => {
@@ -197,6 +202,28 @@ export const OmnibarModal: React.FC<OmnibarModalProps> = ({
 
   // 4. Quick Commands (Reading Mode, Themes, Views)
   const commands = [
+    ...(onOpenAdvancedSearch
+      ? [
+          {
+            keywords: ['lexical', 'advanced', 'heatmap', 'root', 'dispersion', 'معجم', 'مادہ', 'انتشار', 'لفظی'],
+            title: 'Advanced Lexical Search & Dispersion Heatmap (معجم و قرآنی انتشار)',
+            subtitle: 'مادہ (root:)، وائلڈ کارڈ، اعراب اور ۱۱۴ سورتوں میں انتشار کا نقشہ [Ctrl+Shift+F]',
+            icon: <BarChart3 className="w-4 h-4 text-[#2ca4ab]" />,
+            action: () => onOpenAdvancedSearch(query.trim())
+          }
+        ]
+      : []),
+    ...(onOpenTajweedLegend
+      ? [
+          {
+            keywords: ['tajweed', 'legend', 'color', 'rules', 'رموز', 'تجوید', 'رنگ'],
+            title: 'رموزِ تجوید اور رنگوں کی رہنمائی (Tajweed Color Key)',
+            subtitle: 'COLRv1 تجوید فونٹ کے رنگوں اور احکام کی تفصیل دیکھیں',
+            icon: <Palette className="w-4 h-4 text-[#2ca4ab]" />,
+            action: () => onOpenTajweedLegend()
+          }
+        ]
+      : []),
     {
       keywords: ['quran', 'قرآن', 'مصحف', 'تلاوت', '1'],
       title: 'قرآن و مصحف موڈ (1)',
@@ -346,6 +373,13 @@ export const OmnibarModal: React.FC<OmnibarModalProps> = ({
 
   // Handle Keyboard Navigation inside Omnibar
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'f' && onOpenAdvancedSearch) {
+      e.preventDefault();
+      const currentQ = query.trim();
+      onClose();
+      onOpenAdvancedSearch(currentQ);
+      return;
+    }
     if (e.key === 'Escape') {
       e.preventDefault();
       onClose();
@@ -401,6 +435,29 @@ export const OmnibarModal: React.FC<OmnibarModalProps> = ({
             </button>
           </div>
         </div>
+
+        {/* Dedicated Advanced Lexical Search & 114-Surah Dispersion Heatmap Trigger */}
+        {onOpenAdvancedSearch && (
+          <div className="px-4 py-2 border-b border-slate-100 dark:border-slate-800 bg-cyan-50/40 dark:bg-cyan-950/20 flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const currentQ = query.trim();
+                onClose();
+                onOpenAdvancedSearch(currentQ);
+              }}
+              className="w-full flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl border border-[#2ca4ab]/40 bg-[#2ca4ab]/10 hover:bg-[#2ca4ab]/20 text-[#0e7490] dark:text-[#2ca4ab] text-xs font-bold transition-colors cursor-pointer"
+            >
+              <span className="flex items-center gap-2">
+                <BarChart3 className="w-4 h-4 shrink-0" />
+                <span>Advanced Lexical Search &amp; Dispersion Heatmap (معجم و ۱۱۴ سورتوں کا انتشار)</span>
+              </span>
+              <kbd dir="ltr" className="px-1.5 py-0.5 text-[10px] font-mono bg-white/80 dark:bg-slate-900 text-[#0e7490] dark:text-[#2ca4ab] rounded border border-[#2ca4ab]/30 shrink-0">
+                Ctrl+Shift+F
+              </kbd>
+            </button>
+          </div>
+        )}
 
         {/* Results List */}
         <div 

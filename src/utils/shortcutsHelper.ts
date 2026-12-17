@@ -43,11 +43,19 @@ export const SHORTCUT_DEFINITIONS: ShortcutDefinition[] = [
   },
   {
     id: 'search_omnibar',
-    nameUrdu: 'قرآن و تفاسیر میں تلاش',
-    nameEn: 'Global Search (Omnibar)',
+    nameUrdu: 'فوری کمانڈ بار و جمپ',
+    nameEn: 'Quick Omnibar & Jump',
     category: 'study',
     defaultKey: 'Ctrl+k',
-    descriptionUrdu: 'کسی بھی لفظ، آیت یا تفسیری بحث کو تلاش کیجیے'
+    descriptionUrdu: 'آیت جمپ، سورۃ، تھیم یا فوری تلاش کے لیے کمانڈ بار کھولیے'
+  },
+  {
+    id: 'search_lexical',
+    nameUrdu: 'تفصیلی لفظی تلاش و انتشار',
+    nameEn: 'Advanced Lexical Search & Heatmap',
+    category: 'study',
+    defaultKey: 'Ctrl+Shift+f',
+    descriptionUrdu: 'مادہ (root:)، وائلڈ کارڈ، اعراب اور ۱۱۴ سورتوں کے انتشار کے ساتھ تلاش کیجیے'
   },
   {
     id: 'study_bookmark',
@@ -271,7 +279,7 @@ export const captureKeyFromEvent = (e: KeyboardEvent): string | null => {
   const parts: string[] = [];
   if (e.ctrlKey) parts.push('Ctrl');
   if (e.altKey) parts.push('Alt');
-  if (e.shiftKey && e.key.length > 1) parts.push('Shift');
+  if (e.shiftKey && (e.key.length > 1 || e.ctrlKey || e.altKey)) parts.push('Shift');
 
   if (e.code === 'Space' || e.key === ' ') {
     parts.push('Space');

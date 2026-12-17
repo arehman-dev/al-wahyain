@@ -92,10 +92,16 @@ export const MorphologyDependencyTree: React.FC<MorphologyDependencyTreeProps> =
             <GitFork className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+            <h3 className="font-bold text-sm text-slate-900 dark:text-white flex flex-wrap items-center gap-2">
               <span>نحوی شجرہ (Syntactic Dependency Treebank)</span>
               <span className="text-xs px-2 py-0.5 rounded-md bg-[#2ca4ab]/10 text-[#0e7490] dark:text-[#2ca4ab] border border-[#2ca4ab]/20 font-mono">
                 {verseKey}
+              </span>
+              <span
+                title="Syntactic dependency arcs are heuristically derived from word POS tags and distinguished from verbatim Leeds corpus morphology"
+                className="text-[10px] px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/30 font-semibold"
+              >
+                Automated Heuristic Graph
               </span>
             </h3>
             <p className="text-[11px] text-slate-400">
@@ -294,9 +300,15 @@ export const MorphologyDependencyTree: React.FC<MorphologyDependencyTreeProps> =
             onClick={() => setShowSarfParadigms(prev => !prev)}
             className="w-full flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300 hover:text-[#2ca4ab] transition-colors cursor-pointer py-1"
           >
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <Sparkles className="w-4 h-4 text-[#2ca4ab]" />
               <span>علم الصرف — مشتقات و افعال کے اوزان عشره (10 Classical Verb Forms)</span>
+              <span
+                title="Generated template paradigms synthesized from root letters rather than verbatim Leeds corpus attestations"
+                className="text-[10px] px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/30 font-semibold"
+              >
+                قیاسی گردان / Generated Template
+              </span>
             </div>
             {showSarfParadigms ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </button>

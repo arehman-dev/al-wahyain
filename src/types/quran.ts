@@ -4,6 +4,7 @@ export type AppMode = 'quran' | 'translation' | 'sarf' | 'tafseer' | 'mushaf' | 
 export type ReadingTheme = 'light' | 'sepia' | 'dark' | 'oled';
 export type TafsirLayoutMode = 'stacked' | 'split' | 'focus';
 export type OverallReadingMode = 'standard' | 'book';
+export type WbwLanguage = 'both' | 'ur' | 'en';
 
 export interface Surah {
   id: number;
@@ -44,8 +45,6 @@ export interface Word {
   text_indopak: string;
   translation_ur: string;
   translation_en: string;
-  translation_ur_2?: string;
-  translation_en_2?: string;
   audio_url?: string;
   root?: string;
   lemma?: string;

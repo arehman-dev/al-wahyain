@@ -1,9 +1,10 @@
 import React, { useEffect, useRef } from 'react';
-import { Ayah, Surah, ScriptMode } from '../types/quran';
+import { Ayah, Surah, ScriptMode, WbwLanguage } from '../types/quran';
 import { toArabicDigits } from '../utils/juzMapping';
 import { RUKU_END_AYAHS, QUARTER_AYAHS, SAJDAH_AYAHS } from '../utils/mushafLayout';
 import { InteractiveWord } from './WordTooltip';
 import { loadQcfPageFont, getQcfFontFamily } from '../utils/qcfFontLoader';
+import { sanitizeHtml } from '../utils/sanitizeHtml';
 
 interface TranslationViewProps {
   ayahs: Ayah[];
@@ -14,7 +15,7 @@ interface TranslationViewProps {
   showWordByWord: boolean;
   selectedTranslationAuthor: string;
   secondaryTranslationAuthor?: string | null;
-  wbwLanguage?: 'both' | 'ur' | 'en' | 'ur2' | 'en2';
+  wbwLanguage?: WbwLanguage;
   onSelectAyah: (num: number) => void;
   onOpenMorphology?: (ayahNumber: number) => void;
   onOpenTafsir?: (ayahNumber: number) => void;
@@ -180,23 +181,23 @@ export const TranslationView: React.FC<TranslationViewProps> = ({
                         <span 
                           className={`leading-normal transition-colors font-qcf cursor-pointer ${wordColorClass}`}
                           style={{ ...fontStyle, fontSize: `${Math.round(fontSize * 1.65)}px` }}
-                          dangerouslySetInnerHTML={{ __html: displayText || '' }}
+                          dangerouslySetInnerHTML={{ __html: sanitizeHtml(displayText || '') }}
                         />
 
                         {/* Interlinear Muted Meanings Stack */}
                         <div className="flex flex-col items-center text-center mt-1 space-y-0.5">
-                          {(wbwLanguage === 'both' || wbwLanguage === 'ur' || wbwLanguage === 'ur2') && (
+                          {(wbwLanguage === 'both' || wbwLanguage === 'ur') && (
                             <span className={`font-ibm text-xs font-semibold leading-tight transition-colors ${
                               isWordActive
                                 ? 'text-amber-600 dark:text-amber-400'
                                 : 'text-slate-800 dark:text-slate-200 group-hover/word:text-[#2ca4ab]'
                             }`}>
-                              {wbwLanguage === 'ur2' ? (w.translation_ur_2 || w.translation_ur || '—') : (w.translation_ur || '—')}
+                              {w.translation_ur || '—'}
                             </span>
                           )}
-                          {(wbwLanguage === 'both' || wbwLanguage === 'en' || wbwLanguage === 'en2') && (
+                          {(wbwLanguage === 'both' || wbwLanguage === 'en') && (
                             <span dir="ltr" className="font-app text-[11px] text-slate-500 dark:text-slate-400 font-medium tracking-tight leading-tight group-hover/word:text-[#2ca4ab] transition-colors">
-                              {wbwLanguage === 'en2' ? (w.translation_en_2 || w.translation_en || '—') : (w.translation_en || '—')}
+                              {w.translation_en || '—'}
                             </span>
                           )}
                         </div>
@@ -213,7 +214,7 @@ export const TranslationView: React.FC<TranslationViewProps> = ({
                           : 'text-[#0e7490] dark:text-[#2ca4ab] hover:text-[#258c91]'
                       }`}
                       style={{ fontFamily: getQcfFontFamily(ayah.page_madani, showTajweed) }}
-                      dangerouslySetInnerHTML={{ __html: ayah.end_code_v2 }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeHtml(ayah.end_code_v2) }}
                     />
                   ) : (
                     <span className="ayah-end-num inline-flex items-center text-2xl text-[#0e7490] dark:text-[#2ca4ab] select-none align-middle mr-1 cursor-pointer">
@@ -258,7 +259,7 @@ export const TranslationView: React.FC<TranslationViewProps> = ({
                           : 'text-[#2ca4ab] dark:text-[#2ca4ab] hover:text-[#258c91]'
                       }`}
                       style={{ fontFamily: getQcfFontFamily(ayah.page_madani, showTajweed) }}
-                      dangerouslySetInnerHTML={{ __html: ayah.end_code_v2 }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeHtml(ayah.end_code_v2) }}
                     />
                   ) : (
                     <span className="ayah-end-num select-none mr-1.5 cursor-pointer">﴿{toArabicDigits(ayah.ayah_number)}﴾</span>

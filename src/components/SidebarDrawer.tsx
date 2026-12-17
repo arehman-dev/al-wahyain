@@ -35,7 +35,7 @@ import {
   RotateCcw,
   Edit3
 } from 'lucide-react';
-import { ReadingTheme, TafsirLayoutMode, OverallReadingMode } from '../types/quran';
+import { ReadingTheme, TafsirLayoutMode, OverallReadingMode, WbwLanguage } from '../types/quran';
 import { SidebarTab } from './Header';
 import { NavArrowMode, CustomShortcutsMap } from '../types/shortcuts';
 import { 
@@ -60,10 +60,11 @@ interface SidebarDrawerProps {
   onFontSizeChange: (size: number) => void;
   showTajweed: boolean;
   onToggleTajweed: () => void;
+  onOpenTajweedLegend?: () => void;
   showWordByWord: boolean;
   onToggleWordByWord: () => void;
-  wbwLanguage: 'both' | 'ur' | 'en' | 'ur2' | 'en2';
-  onSelectWbwLanguage: (lang: 'both' | 'ur' | 'en' | 'ur2' | 'en2') => void;
+  wbwLanguage: WbwLanguage;
+  onSelectWbwLanguage: (lang: WbwLanguage) => void;
   selectedTranslationAuthor: string;
   onSelectTranslationAuthor: (authorId: string) => void;
   secondaryTranslationAuthor: string | null;
@@ -95,6 +96,7 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
   onFontSizeChange,
   showTajweed,
   onToggleTajweed,
+  onOpenTajweedLegend,
   showWordByWord,
   onToggleWordByWord,
   wbwLanguage,
@@ -222,9 +224,9 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
         {
           title: 'The Quranic Arabic Corpus — University of Leeds',
           org: 'Dr. Kais Dukes, Language Research Group, University of Leeds',
-          desc: 'Comprehensive grammatical annotation, root-lemma mappings, morphological decomposition, and syntactic dependency treebank across 77,429 words.',
+          desc: 'Grammatical part-of-speech annotation, root-lemma mappings, and morphological stem features across 77,429 word tokens (licensed under GPL-3.0).',
           url: 'https://corpus.quran.com',
-          badge: 'Academic Corpus'
+          badge: 'Academic Corpus (GPL-3.0)'
         },
         {
           title: 'Lughat, Irab wa Rasm-ul-Quran — Prof. Hafiz Ahmed Yar',
@@ -243,43 +245,50 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
       ]
     },
     {
-      category: '3. Authorized Scholarly Translations',
+      category: '3. Authorized Scholarly Translations & Interlinear Glosses',
       icon: <Globe className="w-4 h-4 text-[#2ca4ab]" />,
       items: [
         {
-          title: 'Easy Quran Translation — Mufti Muhammad Taqi Usmani',
-          org: 'Darul Uloom Karachi / Maktaba Maarif-ul-Quran',
-          desc: 'Contemporary, precise idiomatic Urdu and English renderings accompanied by contextual thematic links.',
+          title: 'Asan Tarjuma-e-Quran (UR & EN) — Mufti Muhammad Taqi Usmani',
+          org: 'Darul Uloom Karachi / Maktaba Ma\'arif-ul-Quran (taqi_usmani, taqi_usmani_en)',
+          desc: 'Contemporary, precise idiomatic Urdu and English translations by Justice (Retd.) Mufti Muhammad Taqi Usmani.',
           url: 'https://quran.com',
           badge: 'Urdu & English'
         },
         {
           title: 'Tafhim-ul-Quran Translation — Sayyid Abul A\'la Maududi',
-          org: 'Idara Tarjuman-ul-Quran Lahore / ReadMaududi',
+          org: 'Idara Tarjuman-ul-Quran Lahore / ReadMaududi (maududi)',
           desc: 'Fluid contemporary Urdu translation capturing structural discourse, idiomatic eloquence, and core Quranic themes.',
           url: 'https://www.readmaududi.com',
           badge: 'Contemporary Urdu'
         },
         {
           title: 'Bayan-ul-Quran Translation — Dr. Israr Ahmad',
-          org: 'Markazi Anjuman Khuddam-ul-Quran Lahore',
+          org: 'Markazi Anjuman Khuddam-ul-Quran Lahore (israr_ahmad)',
           desc: 'Thematic Urdu translation structured upon linguistic coherence (Nazm-ul-Quran) and contextual harmony.',
           url: 'https://quranacademy.com',
           badge: 'Thematic Urdu'
         },
         {
-          title: 'Classical Subcontinent Translations (Shaikh-ul-Hind, Jalandhari, Junagarhi)',
-          org: 'Classical Subcontinent Quranic Heritage (Tanzil & KFGQPC)',
-          desc: 'Time-tested and historically referenced Urdu translations widely accredited across South Asia.',
-          url: 'https://tanzil.net/#trans/ur.mahali',
-          badge: 'Scholarly Heritage'
+          title: 'Classical Subcontinent Urdu Translations — Junagarhi, Shaikh-ul-Hind & Jalandhari',
+          org: 'Maulana Muhammad Junagarhi (junagarhi), Shaikh-ul-Hind Mahmud Hasan (mahmud_hasan), Fateh Muhammad Jalandhari (jalandhari)',
+          desc: 'Three foundational Urdu translations accredited across South Asia via KFGQPC and Tanzil Quran Navigator.',
+          url: 'https://tanzil.net',
+          badge: '3 Classical Urdu Editions'
         },
         {
           title: 'Saheeh International & Prof. M.A.S. Abdel Haleem (Oxford)',
-          org: 'Abul-Qasim Publishing House / Oxford University Press',
-          desc: 'Internationally recognized academic English translations maintaining rigorous semantic and doctrinal fidelity.',
+          org: 'Abul-Qasim Publishing House (sahih_intl) & Oxford University Press (abdel_haleem)',
+          desc: 'Two internationally recognized English translations maintaining rigorous semantic and academic clarity.',
           url: 'https://quran.com',
-          badge: 'Academic English'
+          badge: '2 English Editions'
+        },
+        {
+          title: 'Interlinear Word-by-Word Glosses — Hafiz Nazar Ahmad (UR) & Quran.Foundation (EN)',
+          org: 'Hafiz Nazar Ahmad Lafzi Tarjuma (ur) & Quran.com / QUL English WBW Gloss (en)',
+          desc: 'Authentic token-aligned Urdu and English word-by-word lexical glosses across all 77,429 Quranic words.',
+          url: 'https://qul.tarteel.ai',
+          badge: 'Authentic WBW Glosses'
         }
       ]
     },
@@ -605,7 +614,7 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
 
               {/* Minimal Keyboard Hint */}
               <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between pt-1 border-t border-slate-200/60 dark:border-slate-800/60 font-mono">
-                <span>Global Search: Press <kbd className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700">Ctrl+K</kbd> for lexical search. Keybindings: Press <kbd className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700">Ctrl+/</kbd> for the full shortcuts modal.</span>
+                <span>Quick Omnibar: <kbd className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700">Ctrl+K</kbd> • Lexical Concordance &amp; Heatmap: <kbd className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700">Ctrl+Shift+F</kbd> • Shortcuts: <kbd className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700">?</kbd></span>
               </div>
             </div>
           )}
@@ -620,7 +629,7 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
                 <div className="flex items-center gap-2">
                   <span className="px-2.5 py-0.5 rounded-full border border-[#2ca4ab]/40 bg-[#2ca4ab]/10 text-[#0e7490] dark:text-[#2ca4ab] text-[11px] font-bold font-mono flex items-center gap-1">
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>100% Verified Islamic Corpus • Zero Discrepancies</span>
+                    <span>Provenance, Orthography &amp; Corpus Audit</span>
                   </span>
                 </div>
                 <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -666,10 +675,10 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
                 <div className="p-4 rounded-xl bg-slate-50/60 dark:bg-slate-800/30 border border-slate-200/80 dark:border-slate-800 space-y-2">
                   <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
                     <Check className="w-4 h-4 text-[#2ca4ab] shrink-0" />
-                    <span>1. Uthmanic Script & Tanzil v1.0.2 Concordance Audit</span>
+                    <span>1. Uthmanic Script, 604-Page Pagination &amp; Subdivision Coverage</span>
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed pl-6">
-                    The foundational Quranic text conforms strictly to the 1422H Medina Mushaf issued by the <strong>King Fahd Glorious Quran Printing Complex (KFGQPC)</strong>. Full character-by-character and diacritic-by-diacritic parity has been verified against the international <strong>Tanzil Quran Project (v1.0.2)</strong>. Zero discrepancies exist across all 6,236 verses, ruku markers, sajdah indicators, and Manzil/Juz subdivisions.
+                    The Quranic text across all 114 Surahs and 6,236 verses follows the Uthmanic Madani Mushaf standard of the <strong>King Fahd Glorious Quran Printing Complex (KFGQPC)</strong> and <strong>Quran.Foundation / Tanzil</strong> verse boundaries, including 604 Madani Mushaf pages, 30 Juz page boundaries, 7 Manzils, and all 15 Sajdah Tilawat locations. Marginal Ruku (<code className="font-mono text-[11px]">ع</code>) and Hizb/Quarter (<code className="font-mono text-[11px]">۞</code>) ornament badges in the reading UI currently cover a curated subset of Surahs.
                   </p>
                 </div>
 
@@ -699,10 +708,10 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
                 <div className="p-4 rounded-xl bg-slate-50/60 dark:bg-slate-800/30 border border-slate-200/80 dark:border-slate-800 space-y-2">
                   <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
                     <Check className="w-4 h-4 text-[#2ca4ab] shrink-0" />
-                    <span>4. Grammatical Treebank & Morphological Sanad</span>
+                    <span>4. Verbatim Leeds Word Morphology vs. Heuristic Treebank &amp; Generated Sarf</span>
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed pl-6">
-                    Grammatical tags, roots, lemmas, and verbal patterns for all 77,429 tokens conform to the academic dataset developed by the Language Research Group at the <strong>University of Leeds (Dr. Kais Dukes)</strong>. In addition, all 340 chapters of Professor Hafiz Ahmed Yar's monumental grammatical treatise (<em>Lughat, Irab wa Rasm-ul-Quran</em>) are natively indexed with syntactic dependency relations.
+                    Token-level morphological tags, roots, and lemmas across all 77,429 words derive from the <strong>Quranic Arabic Corpus (University of Leeds, Dr. Kais Dukes — GPL-3.0)</strong> alongside 340 chapters of Prof. Hafiz Ahmed Yar&apos;s Urdu grammatical treatise (<em>Lughat, Irab wa Rasm-ul-Quran</em>). For scholarly transparency, syntactic dependency arcs in the visual treebank are labeled as <strong>Automated Heuristic Analysis</strong>, and the 10-form verbal conjugation tables are labeled as <strong>Generated Tri-literal Templates (قیاسی گردان)</strong>.
                   </p>
                 </div>
 
@@ -891,16 +900,29 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
                       <div className="font-bold text-slate-800 dark:text-slate-200">COLRv1 Tajweed Coloring</div>
                       <div className="text-[11px] text-slate-400">Multi-palette vector glyphs</div>
                     </div>
-                    <button
-                      onClick={onToggleTajweed}
-                      className={`px-3 py-1 rounded-lg border font-bold transition-colors cursor-pointer ${
-                        showTajweed
-                          ? 'border-[#2ca4ab] text-[#0e7490] dark:text-[#2ca4ab] bg-[#2ca4ab]/10'
-                          : 'border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-                      }`}
-                    >
-                      {showTajweed ? 'Active' : 'Disabled'}
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      {onOpenTajweedLegend && (
+                        <button
+                          onClick={() => {
+                            onClose();
+                            onOpenTajweedLegend();
+                          }}
+                          className="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-[#2ca4ab] hover:text-[#0e7490] dark:hover:text-[#2ca4ab] font-semibold transition-colors cursor-pointer"
+                        >
+                          Color Key
+                        </button>
+                      )}
+                      <button
+                        onClick={onToggleTajweed}
+                        className={`px-3 py-1 rounded-lg border font-bold transition-colors cursor-pointer ${
+                          showTajweed
+                            ? 'border-[#2ca4ab] text-[#0e7490] dark:text-[#2ca4ab] bg-[#2ca4ab]/10'
+                            : 'border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                        }`}
+                      >
+                        {showTajweed ? 'Active' : 'Disabled'}
+                      </button>
+                    </div>
                   </div>
 
                   {/* Focus Mode Switch */}
@@ -950,12 +972,15 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
                       className="w-full h-9 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 px-2.5 font-semibold text-slate-800 dark:text-slate-200 outline-none cursor-pointer"
                     >
                       <option value="none">None (Disabled)</option>
+                      <option value="taqi_usmani">+ Mufti Muhammad Taqi Usmani (UR)</option>
+                      <option value="maududi">+ Sayyid Abul A'la Maududi (UR)</option>
+                      <option value="junagarhi">+ Maulana Muhammad Junagarhi (UR)</option>
+                      <option value="mahmud_hasan">+ Shaikh-ul-Hind Mahmud Hasan (UR)</option>
+                      <option value="israr_ahmad">+ Dr. Israr Ahmad (UR)</option>
+                      <option value="jalandhari">+ Fateh Muhammad Jalandhari (UR)</option>
                       <option value="sahih_intl">+ Saheeh International (EN)</option>
-                      <option value="taqi_usmani_en">+ Taqi Usmani (EN)</option>
-                      <option value="abdel_haleem">+ Abdel Haleem (EN)</option>
-                      <option value="taqi_usmani">+ Mufti Taqi Usmani</option>
-                      <option value="maududi">+ Maulana Maududi</option>
-                      <option value="israr_ahmad">+ Dr. Israr Ahmad</option>
+                      <option value="taqi_usmani_en">+ Mufti Taqi Usmani (EN)</option>
+                      <option value="abdel_haleem">+ Abdel Haleem Oxford (EN)</option>
                     </select>
                   </div>
 
@@ -975,14 +1000,12 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
                       </button>
                       <select
                         value={wbwLanguage}
-                        onChange={(e) => onSelectWbwLanguage(e.target.value as any)}
+                        onChange={(e) => onSelectWbwLanguage(e.target.value as WbwLanguage)}
                         className="flex-1 h-9 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 px-2.5 font-semibold text-slate-800 dark:text-slate-200 outline-none cursor-pointer"
                       >
                         <option value="both">Urdu + English</option>
-                        <option value="ur">Hafiz Nazar Ahmed (UR 1)</option>
-                        <option value="ur2">Hafiz Salahuddin Yusuf (UR 2)</option>
-                        <option value="en">Sahih Intl WBW (EN 1)</option>
-                        <option value="en2">Corpus Gloss (EN 2)</option>
+                        <option value="ur">Hafiz Nazar Ahmad (Urdu WBW)</option>
+                        <option value="en">English Word-by-Word Gloss</option>
                       </select>
                     </div>
                   </div>
