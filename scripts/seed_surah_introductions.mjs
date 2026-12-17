@@ -8,22 +8,22 @@ const DB_PATH = path.join(__dirname, '..', 'data', 'quran_study.db');
 
 const db = new DatabaseSync(DB_PATH);
 
-db.exec(`
-  CREATE TABLE IF NOT EXISTS surah_introductions (
-    id INTEGER PRIMARY KEY,
-    surah_id INTEGER NOT NULL UNIQUE,
-    title_ur TEXT,
-    title_en TEXT,
-    source_ur TEXT DEFAULT 'سید ابو اعلیٰ مودودیؒ - تفہیم القرآن',
-    source_en TEXT DEFAULT 'Sayyid Abul Ala Maududi - Tafhim al-Qur''an',
-    short_text_ur TEXT,
-    short_text_en TEXT,
-    text_html_ur TEXT NOT NULL,
-    text_html_en TEXT NOT NULL,
-    FOREIGN KEY(surah_id) REFERENCES surahs(id)
-  );
-  CREATE INDEX IF NOT EXISTS idx_surah_intro_surah_id ON surah_introductions(surah_id);
-`);
+db.exec([
+  'CREATE TABLE IF NOT EXISTS surah_introductions (',
+  '  id INTEGER PRIMARY KEY,',
+  '  surah_id INTEGER NOT NULL UNIQUE,',
+  '  title_ur TEXT,',
+  '  title_en TEXT,',
+  "  source_ur TEXT DEFAULT 'سید ابو اعلیٰ مودودیؒ - تفہیم القرآن',",
+  "  source_en TEXT DEFAULT 'Sayyid Abul Ala Maududi - Tafhim al-Qur''an',",
+  '  short_text_ur TEXT,',
+  '  short_text_en TEXT,',
+  '  text_html_ur TEXT NOT NULL,',
+  '  text_html_en TEXT NOT NULL,',
+  '  FOREIGN KEY(surah_id) REFERENCES surahs(id)',
+  ');'
+].join('\n'));
+db.exec('CREATE INDEX IF NOT EXISTS idx_surah_intro_surah_id ON surah_introductions(surah_id);');
 
 async function fetchIntro(surahId, lang) {
   const url = `https://api.quran.com/api/v4/chapters/${surahId}/info?language=${lang}`;
@@ -41,21 +41,21 @@ async function fetchIntro(surahId, lang) {
   return null;
 }
 
-const insertStmt = db.prepare(`
-  INSERT INTO surah_introductions (
-    surah_id, title_ur, title_en, source_ur, source_en,
-    short_text_ur, short_text_en, text_html_ur, text_html_en
-  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-  ON CONFLICT(surah_id) DO UPDATE SET
-    title_ur = excluded.title_ur,
-    title_en = excluded.title_en,
-    source_ur = excluded.source_ur,
-    source_en = excluded.source_en,
-    short_text_ur = excluded.short_text_ur,
-    short_text_en = excluded.short_text_en,
-    text_html_ur = excluded.text_html_ur,
-    text_html_en = excluded.text_html_en
-`);
+const insertStmt = db.prepare([
+  'INSERT INTO surah_introductions (',
+  '  surah_id, title_ur, title_en, source_ur, source_en,',
+  '  short_text_ur, short_text_en, text_html_ur, text_html_en',
+  ') VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+  'ON CONFLICT(surah_id) DO UPDATE SET',
+  '  title_ur = excluded.title_ur,',
+  '  title_en = excluded.title_en,',
+  '  source_ur = excluded.source_ur,',
+  '  source_en = excluded.source_en,',
+  '  short_text_ur = excluded.short_text_ur,',
+  '  short_text_en = excluded.short_text_en,',
+  '  text_html_ur = excluded.text_html_ur,',
+  '  text_html_en = excluded.text_html_en'
+].join('\n'));
 
 async function main() {
   console.log("Seeding Surah Introductions (114 Surahs) from Tafhim-ul-Quran (Urdu & English)...");

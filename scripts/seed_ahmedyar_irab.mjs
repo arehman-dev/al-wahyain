@@ -11,19 +11,19 @@ const dbPath = path.join(rootDir, 'data', 'quran_study.db');
 const db = new DatabaseSync(dbPath);
 
 console.log('📖 Setting up urdu_irab_ahmedyar table in SQLite...');
-db.exec(`
-  CREATE TABLE IF NOT EXISTS urdu_irab_ahmedyar (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    surah_id INTEGER NOT NULL,
-    ayah_start INTEGER NOT NULL,
-    ayah_end INTEGER NOT NULL,
-    title_ur TEXT NOT NULL,
-    url TEXT NOT NULL,
-    content_html TEXT NOT NULL
-  );
-  CREATE INDEX IF NOT EXISTS idx_irab_surah ON urdu_irab_ahmedyar(surah_id);
-  CREATE INDEX IF NOT EXISTS idx_irab_surah_ayah ON urdu_irab_ahmedyar(surah_id, ayah_start, ayah_end);
-`);
+db.exec([
+  'CREATE TABLE IF NOT EXISTS urdu_irab_ahmedyar (',
+  '  id INTEGER PRIMARY KEY AUTOINCREMENT,',
+  '  surah_id INTEGER NOT NULL,',
+  '  ayah_start INTEGER NOT NULL,',
+  '  ayah_end INTEGER NOT NULL,',
+  '  title_ur TEXT NOT NULL,',
+  '  url TEXT NOT NULL,',
+  '  content_html TEXT NOT NULL',
+  ');'
+].join('\n'));
+db.exec('CREATE INDEX IF NOT EXISTS idx_irab_surah ON urdu_irab_ahmedyar(surah_id);');
+db.exec('CREATE INDEX IF NOT EXISTS idx_irab_surah_ayah ON urdu_irab_ahmedyar(surah_id, ayah_start, ayah_end);');
 
 function norm(s) {
   return (s || '')

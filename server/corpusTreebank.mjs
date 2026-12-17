@@ -4,10 +4,134 @@
  * with 10 Classical Arabic Sarf Verb Forms (الأوزان العشرة).
  */
 
-export function buildAyahDependencyTree(words) {
-  if (!words || words.length === 0) {
-    return { nodes: [], edges: [], roots: [] };
+function loadAuthenticMorphemes(db, surahId, ayahNumber) {
+  const byPosition = new Map();
+  if (
+    !db ||
+    typeof db.prepare !== 'function' ||
+    !Number.isInteger(Number(surahId)) ||
+    !Number.isInteger(Number(ayahNumber))
+  ) {
+    return byPosition;
   }
+
+  try {
+    const hasTable = db
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'word_morphemes'")
+      .get();
+    if (!hasTable) return byPosition;
+
+    const cols = new Set(
+      db.prepare('PRAGMA table_info(word_morphemes)').all().map((c) => c.name)
+    );
+    const posCol = cols.has('position') ? 'position' : cols.has('word_position') ? 'word_position' : null;
+    const idxCol = cols.has('segment_index')
+      ? 'segment_index'
+      : cols.has('morpheme_index')
+        ? 'morpheme_index'
+        : 'id';
+    const textCol = cols.has('form_arabic') ? 'form_arabic' : cols.has('text') ? 'text' : null;
+    const tagCol = cols.has('pos_tag') ? 'pos_tag' : cols.has('tag') ? 'tag' : null;
+
+    if (!posCol || !textCol) return byPosition;
+
+    const rows = db
+      .prepare(
+        `SELECT * FROM word_morphemes
+         WHERE surah_id = ? AND ayah_number = ?
+         ORDER BY ${posCol} ASC, ${idxCol} ASC`
+      )
+      .all(Number(surahId), Number(ayahNumber));
+
+    for (const row of rows) {
+      const wordPos = Number(row[posCol]);
+      if (!Number.isInteger(wordPos)) continue;
+      if (!byPosition.has(wordPos)) byPosition.set(wordPos, []);
+      const seg = {
+        type: row.segment_type || 'STEM',
+        text: row[textCol] || '',
+        pos: (tagCol && row[tagCol]) || row.pos_code || '',
+        isAuthentic: true
+      };
+      if (row.pos_code) seg.pos_code = row.pos_code;
+      if (row.root) seg.root = row.root;
+      if (row.lemma) seg.lemma = row.lemma;
+      if (row.features_raw) seg.features_raw = row.features_raw;
+      byPosition.get(wordPos).push(seg);
+    }
+  } catch {
+    // Fall back to heuristic sub-word splitting if authentic morpheme query fails
+    return new Map();
+  }
+
+  return byPosition;
+}
+
+function buildHeuristicSubSegments(text, roleArabic, word) {
+  const subSegments = [];
+  if (
+    (text.startsWith('وَ') ||
+      text.startsWith('فَ') ||
+      text.startsWith('بِ') ||
+      text.startsWith('لِ') ||
+      text.startsWith('كَ')) &&
+    text.length > 2
+  ) {
+    subSegments.push({
+      type: 'PREFIX',
+      text: text[0],
+      pos: text[0] === 'وَ' || text[0] === 'فَ' ? 'حرف عطف' : 'حرف جر'
+    });
+    subSegments.push({
+      type: 'STEM',
+      text: text.slice(1),
+      pos: roleArabic,
+      root: word.root,
+      lemma: word.lemma
+    });
+  } else if ((text.startsWith('ٱل') || text.startsWith('ال')) && text.length > 2) {
+    subSegments.push({
+      type: 'PREFIX',
+      text: 'الـ',
+      pos: 'أداة تعريف'
+    });
+    subSegments.push({
+      type: 'STEM',
+      text: text.slice(2),
+      pos: roleArabic,
+      root: word.root,
+      lemma: word.lemma
+    });
+  } else {
+    subSegments.push({
+      type: 'STEM',
+      text,
+      pos: roleArabic,
+      root: word.root,
+      lemma: word.lemma
+    });
+  }
+  return subSegments;
+}
+
+export function buildAyahDependencyTree(words, optionsOrDb = null, surahIdArg = null, ayahNumberArg = null) {
+  if (!words || words.length === 0) {
+    return { isGenerated: true, nodes: [], edges: [], roots: [] };
+  }
+
+  let db = null;
+  let surahId = surahIdArg ?? words[0]?.surah_id ?? null;
+  let ayahNumber = ayahNumberArg ?? words[0]?.ayah_number ?? null;
+
+  if (optionsOrDb && typeof optionsOrDb.prepare === 'function') {
+    db = optionsOrDb;
+  } else if (optionsOrDb && typeof optionsOrDb === 'object') {
+    db = optionsOrDb.db && typeof optionsOrDb.db.prepare === 'function' ? optionsOrDb.db : null;
+    surahId = optionsOrDb.surahId ?? optionsOrDb.surah_id ?? surahId;
+    ayahNumber = optionsOrDb.ayahNumber ?? optionsOrDb.ayah_number ?? ayahNumber;
+  }
+
+  const authenticMorphemesByPos = loadAuthenticMorphemes(db, surahId, ayahNumber);
 
   const nodes = [];
   const edges = [];
@@ -62,59 +186,26 @@ export function buildAyahDependencyTree(words) {
       roleArabic = 'اسم منصوب';
     }
 
-    // Sub-word morphemes decomposition (Prefix + Stem + Suffix)
-    const subSegments = [];
+    // Prefer authentic Leeds `word_morphemes` from DB; fall back to heuristic splitting
+    const wordPosition = w.position || (i + 1);
     const text = w.text_uthmani || '';
-
-    if (text.startsWith('وَ') || text.startsWith('فَ') || text.startsWith('بِ') || text.startsWith('لِ') || text.startsWith('كَ')) {
-      if (text.length > 2) {
-        subSegments.push({
-          type: 'PREFIX',
-          text: text[0],
-          pos: text[0] === 'وَ' || text[0] === 'فَ' ? 'حرف عطف' : 'حرف جر'
-        });
-        subSegments.push({
-          type: 'STEM',
-          text: text.slice(1),
-          pos: roleArabic,
-          root: w.root,
-          lemma: w.lemma
-        });
-      }
-    } else if (text.startsWith('ٱل') || text.startsWith('ال')) {
-      subSegments.push({
-        type: 'PREFIX',
-        text: 'الـ',
-        pos: 'أداة تعريف'
-      });
-      subSegments.push({
-        type: 'STEM',
-        text: text.slice(2),
-        pos: roleArabic,
-        root: w.root,
-        lemma: w.lemma
-      });
-    } else {
-      subSegments.push({
-        type: 'STEM',
-        text: text,
-        pos: roleArabic,
-        root: w.root,
-        lemma: w.lemma
-      });
-    }
+    const authenticSegments = authenticMorphemesByPos.get(wordPosition);
+    const subSegments =
+      authenticSegments && authenticSegments.length > 0
+        ? authenticSegments
+        : buildHeuristicSubSegments(text, roleArabic, w);
 
     // Add node
     nodes.push({
-      id: w.position || (i + 1),
-      position: w.position || (i + 1),
+      id: wordPosition,
+      position: wordPosition,
       text_uthmani: w.text_uthmani,
       root: w.root,
       lemma: w.lemma,
       pos_tag: w.pos_tag,
       grammar_details: w.grammar_details,
-      translation_ur: w.translation_ur || w.translation_ur_2,
-      translation_en: w.translation_en || w.translation_en_2,
+      translation_ur: w.translation_ur,
+      translation_en: w.translation_en,
       category,
       role_arabic: roleArabic,
       role_code: roleCode,
@@ -206,6 +297,7 @@ export function buildAyahDependencyTree(words) {
   }
 
   return {
+    isGenerated: true,
     nodes,
     edges,
     roots: Array.from(rootsMap.values())
@@ -216,10 +308,11 @@ export function buildAyahDependencyTree(words) {
  * 10 Classical Arabic Sarf Verb Forms (الأوزان العشرة) generator
  */
 export function generateSarfParadigms(root) {
-  if (!root || root.length < 3) return [];
-  const r1 = root[0];
-  const r2 = root[1];
-  const r3 = root[2];
+  const cleanRoot = typeof root === 'string' ? root.replace(/[\sـ]+/g, '') : '';
+  if (cleanRoot.length < 3) return [];
+  const r1 = cleanRoot[0];
+  const r2 = cleanRoot[1];
+  const r3 = cleanRoot[2];
 
   return [
     {
@@ -227,90 +320,110 @@ export function generateSarfParadigms(root) {
       wazan: 'فَعَلَ',
       madi: `${r1}َ${r2}َ${r3}َ`,
       mudari: `يَ${r1}ْ${r2}ُ${r3}ُ`,
-      masdar: `فَعْل / فِعَالَة`,
+      masdar: 'فَعْل / فِعَالَة',
       ism_fail: `${r1}َا${r2}ِ${r3}`,
-      ism_maful: `مَ${r1}ْ${r2}ُ${r3}ود`,
-      meaning: 'Basic triliteral base verb'
+      ism_maful: `مَ${r1}ْ${r2}ُو${r3}`,
+      meaning: 'Basic triliteral base verb',
+      isGenerated: true
     },
     {
       form: 'II',
       wazan: 'فَعَّلَ',
       madi: `${r1}َ${r2}َّ${r3}َ`,
       mudari: `يُ${r1}َ${r2}ِّ${r3}ُ`,
-      masdar: `تَفْعِيل`,
+      masdar: 'تَفْعِيل',
       ism_fail: `مُ${r1}َ${r2}ِّ${r3}`,
       ism_maful: `مُ${r1}َ${r2}َّ${r3}`,
-      meaning: 'Intensive or Causative action (تعدية وتكثير)'
+      meaning: 'Intensive or Causative action (تعدية وتكثير)',
+      isGenerated: true
     },
     {
       form: 'III',
       wazan: 'فَاعَلَ',
       madi: `${r1}َا${r2}َ${r3}َ`,
       mudari: `يُ${r1}َا${r2}ِ${r3}ُ`,
-      masdar: `مُفَاعَلَة`,
+      masdar: 'مُفَاعَلَة',
       ism_fail: `مُ${r1}َا${r2}ِ${r3}`,
       ism_maful: `مُ${r1}َا${r2}َ${r3}`,
-      meaning: 'Reciprocity or Attempt (مشاركة ومحاولة)'
+      meaning: 'Reciprocity or Attempt (مشاركة ومحاولة)',
+      isGenerated: true
     },
     {
       form: 'IV',
       wazan: 'أَفْعَلَ',
       madi: `أَ${r1}ْ${r2}َ${r3}َ`,
       mudari: `يُ${r1}ْ${r2}ِ${r3}ُ`,
-      masdar: `إِفْعَال`,
+      masdar: 'إِفْعَال',
       ism_fail: `مُ${r1}ْ${r2}ِ${r3}`,
       ism_maful: `مُ${r1}ْ${r2}َ${r3}`,
-      meaning: 'Transitive / Causative (تعدية)'
+      meaning: 'Transitive / Causative (تعدية)',
+      isGenerated: true
     },
     {
       form: 'V',
       wazan: 'تَفَعَّلَ',
       madi: `تَ${r1}َ${r2}َّ${r3}َ`,
       mudari: `يَتَ${r1}َ${r2}َّ${r3}ُ`,
-      masdar: `تَفَعُّل`,
+      masdar: 'تَفَعُّل',
       ism_fail: `مُتَ${r1}َ${r2}ِّ${r3}`,
       ism_maful: `مُتَ${r1}َ${r2}َّ${r3}`,
-      meaning: 'Reflexive of Form II / Gradual achievement (مطاوعة وتكلف)'
+      meaning: 'Reflexive of Form II / Gradual achievement (مطاوعة وتكلف)',
+      isGenerated: true
     },
     {
       form: 'VI',
       wazan: 'تَفَاعَلَ',
       madi: `تَ${r1}َا${r2}َ${r3}َ`,
       mudari: `يَتَ${r1}َا${r2}َ${r3}ُ`,
-      masdar: `تَفَاعُل`,
+      masdar: 'تَفَاعُل',
       ism_fail: `مُتَ${r1}َا${r2}ِ${r3}`,
       ism_maful: `مُتَ${r1}َا${r2}َ${r3}`,
-      meaning: 'Mutual interaction or Simulation (تفاعل وتظاهر)'
+      meaning: 'Mutual interaction or Simulation (تفاعل وتظاهر)',
+      isGenerated: true
     },
     {
       form: 'VII',
       wazan: 'انْفَعَلَ',
       madi: `انْ${r1}َ${r2}َ${r3}َ`,
       mudari: `يَنْ${r1}َ${r2}ِ${r3}ُ`,
-      masdar: `انْفِعَال`,
+      masdar: 'انْفِعَال',
       ism_fail: `مُنْ${r1}َ${r2}ِ${r3}`,
-      ism_maful: `—`,
-      meaning: 'Passive / Involuntary result (مطاوعة مجرد)'
+      ism_maful: '—',
+      meaning: 'Passive / Involuntary result (مطاوعة مجرد)',
+      isGenerated: true
     },
     {
       form: 'VIII',
       wazan: 'افْتَعَلَ',
-      madi: `افْ${r1}ْتَ${r2}َ${r3}َ`,
-      mudari: `يَفْ${r1}ْتَ${r2}ِ${r3}ُ`,
-      masdar: `افْتِعَال`,
-      ism_fail: `مُفْ${r1}ْتَ${r2}ِ${r3}`,
-      ism_maful: `مُفْ${r1}ْتَ${r2}َ${r3}`,
-      meaning: 'Effort or Acquisition (اكتساب واجتهاد)'
+      madi: `ا${r1}ْتَ${r2}َ${r3}َ`,
+      mudari: `يَ${r1}ْتَ${r2}ِ${r3}ُ`,
+      masdar: `ا${r1}ْتِ${r2}َا${r3}`,
+      ism_fail: `مُ${r1}ْتَ${r2}ِ${r3}`,
+      ism_maful: `مُ${r1}ْتَ${r2}َ${r3}`,
+      meaning: 'Effort or Acquisition (اكتساب واجتهاد)',
+      isGenerated: true
+    },
+    {
+      form: 'IX',
+      wazan: 'افْعَلَّ',
+      madi: `ا${r1}ْ${r2}َ${r3}َّ`,
+      mudari: `يَ${r1}ْ${r2}َ${r3}ُّ`,
+      masdar: `ا${r1}ْ${r2}ِ${r3}َا${r3}`,
+      ism_fail: `مُ${r1}ْ${r2}َ${r3}ّ`,
+      ism_maful: '—',
+      meaning: 'Colors, physical traits, or intensity (الألوان والعيوب)',
+      isGenerated: true
     },
     {
       form: 'X',
       wazan: 'اسْتَفْعَلَ',
       madi: `اسْتَ${r1}ْ${r2}َ${r3}َ`,
       mudari: `يَسْتَ${r1}ْ${r2}ِ${r3}ُ`,
-      masdar: `اسْتِفْعَال`,
+      masdar: 'اسْتِفْعَال',
       ism_fail: `مُسْتَ${r1}ْ${r2}ِ${r3}`,
       ism_maful: `مُسْتَ${r1}ْ${r2}َ${r3}`,
-      meaning: 'Seeking or Requesting (طلب وتحول)'
+      meaning: 'Seeking or Requesting (طلب وتحول)',
+      isGenerated: true
     }
   ];
 }

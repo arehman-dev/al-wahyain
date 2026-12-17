@@ -118,6 +118,38 @@ export function parseLexicalQuery(inputQuery, forceStrictDiacritics = false) {
   };
 }
 
+function findMatchingAyahKeysByColumn(db, columnName, normalizedTarget, rawTarget) {
+  const exactRows = db.prepare(`
+    SELECT DISTINCT w.surah_id, w.ayah_number
+    FROM words w
+    WHERE w.${columnName} = ? OR w.${columnName} = ?
+    ORDER BY w.surah_id, w.ayah_number ASC
+  `).all(normalizedTarget, rawTarget);
+  if (exactRows.length > 0 || !normalizedTarget) {
+    return exactRows;
+  }
+
+  const distinctRows = db.prepare(`
+    SELECT DISTINCT ${columnName} AS val
+    FROM words
+    WHERE ${columnName} IS NOT NULL
+  `).all();
+  const matchedValues = distinctRows
+    .map((r) => r.val)
+    .filter((v) => normalizeArabic(v) === normalizedTarget);
+  if (matchedValues.length === 0) {
+    return [];
+  }
+
+  const placeholders = matchedValues.map(() => '?').join(', ');
+  return db.prepare(`
+    SELECT DISTINCT w.surah_id, w.ayah_number
+    FROM words w
+    WHERE w.${columnName} IN (${placeholders})
+    ORDER BY w.surah_id, w.ayah_number ASC
+  `).all(...matchedValues);
+}
+
 /**
  * Execute the compiled search against SQLite and return results + dispersion.
  */
@@ -128,26 +160,14 @@ export function executeLexicalSearch(db, spec, limit = 60, offset = 0) {
 
   switch (spec.type) {
     case 'ROOT': {
-      // Direct root query on words table
-      const rows = db.prepare(`
-        SELECT DISTINCT w.surah_id, w.ayah_number
-        FROM words w
-        WHERE w.root = ? OR w.root = ?
-        ORDER BY w.surah_id, w.ayah_number ASC
-      `).all(spec.root, spec.rawQuery.replace(/^(?:root|جذر):/i, '').trim());
-      matchingAyahKeys = rows;
+      const rawRoot = spec.rawQuery.replace(/^(?:root|جذر):/i, '').trim().replace(/[-\s]/g, '');
+      matchingAyahKeys = findMatchingAyahKeysByColumn(db, 'root', spec.root, rawRoot);
       break;
     }
 
     case 'LEMMA': {
-      // Direct lemma query on words table
-      const rows = db.prepare(`
-        SELECT DISTINCT w.surah_id, w.ayah_number
-        FROM words w
-        WHERE w.lemma = ? OR w.lemma = ?
-        ORDER BY w.surah_id, w.ayah_number ASC
-      `).all(spec.lemma, spec.rawQuery.replace(/^(?:lem|lemma|مادہ|مادۂ):/i, '').trim());
-      matchingAyahKeys = rows;
+      const rawLemma = spec.rawQuery.replace(/^(?:lem|lemma|مادہ|مادۂ):/i, '').trim();
+      matchingAyahKeys = findMatchingAyahKeysByColumn(db, 'lemma', spec.lemma, rawLemma);
       break;
     }
 
@@ -305,61 +325,119 @@ export function executeLexicalSearch(db, spec, limit = 60, offset = 0) {
     return { total, results: [], dispersion };
   }
 
-  // Fetch full verse details for paged items
-  const results = [];
-  const getAyahStmt = db.prepare(`
-    SELECT 
-      a.id,
-      a.surah_id,
-      s.name_arabic as surah_name_arabic,
-      s.name_urdu as surah_name_urdu,
-      s.name_simple as surah_name_simple,
-      a.ayah_number,
-      a.verse_key,
-      a.text_uthmani,
-      a.text_indopak,
-      a.text_clean,
-      a.page_madani
-    FROM ayahs a
-    JOIN surahs s ON a.surah_id = s.id
-    WHERE a.surah_id = ? AND a.ayah_number = ?
-  `);
-
-  const getTranslationStmt = db.prepare(`
-    SELECT text as translation_text, author_name
-    FROM translations
-    WHERE surah_id = ? AND ayah_number = ?
-    ORDER BY CASE WHEN author_name LIKE '%Maududi%' THEN 1 WHEN author_name LIKE '%Tahir%' THEN 2 ELSE 3 END
-    LIMIT 1
-  `);
-
-  const getMatchedWordsStmt = db.prepare(`
-    SELECT position, text_uthmani, text_clean, root, lemma
-    FROM words
-    WHERE surah_id = ? AND ayah_number = ?
-  `);
-
+  // Batch-fetch full verse details, translations, and words for paged items
+  const uniqueKeys = [];
+  const seenKeys = new Set();
   for (const item of paged) {
-    const ayah = getAyahStmt.get(item.surah_id, item.ayah_number);
+    const key = `${item.surah_id}:${item.ayah_number}`;
+    if (!seenKeys.has(key)) {
+      seenKeys.add(key);
+      uniqueKeys.push(item);
+    }
+  }
+
+  const ayahMap = new Map();
+  const translationMap = new Map();
+  const wordsMap = new Map();
+
+  // Chunk pairs so total bind parameters (2 per pair) stays well below SQLite's limit
+  const BATCH_CHUNK_SIZE = 400;
+  for (let i = 0; i < uniqueKeys.length; i += BATCH_CHUNK_SIZE) {
+    const chunk = uniqueKeys.slice(i, i + BATCH_CHUNK_SIZE);
+    const valuesPlaceholders = chunk.map(() => '(?, ?)').join(', ');
+    const params = chunk.flatMap((k) => [k.surah_id, k.ayah_number]);
+
+    const ayahs = db.prepare(`
+      SELECT 
+        a.id,
+        a.surah_id,
+        s.name_arabic as surah_name_arabic,
+        s.name_urdu as surah_name_urdu,
+        s.name_simple as surah_name_simple,
+        a.ayah_number,
+        a.verse_key,
+        a.text_uthmani,
+        a.text_indopak,
+        a.text_clean,
+        a.page_madani
+      FROM ayahs a
+      JOIN surahs s ON a.surah_id = s.id
+      WHERE (a.surah_id, a.ayah_number) IN (VALUES ${valuesPlaceholders})
+    `).all(...params);
+
+    for (const ayah of ayahs) {
+      ayahMap.set(`${ayah.surah_id}:${ayah.ayah_number}`, ayah);
+    }
+
+    const translations = db.prepare(`
+      SELECT surah_id, ayah_number, text as translation_text, author_name
+      FROM translations
+      WHERE (surah_id, ayah_number) IN (VALUES ${valuesPlaceholders})
+      ORDER BY CASE WHEN author_name LIKE '%Maududi%' THEN 1 WHEN author_name LIKE '%Tahir%' THEN 2 ELSE 3 END
+    `).all(...params);
+
+    for (const tr of translations) {
+      const key = `${tr.surah_id}:${tr.ayah_number}`;
+      if (!translationMap.has(key)) {
+        translationMap.set(key, tr);
+      }
+    }
+
+    const words = db.prepare(`
+      SELECT surah_id, ayah_number, position, text_uthmani, text_clean, root, lemma
+      FROM words
+      WHERE (surah_id, ayah_number) IN (VALUES ${valuesPlaceholders})
+      ORDER BY surah_id, ayah_number, position ASC
+    `).all(...params);
+
+    for (const w of words) {
+      const key = `${w.surah_id}:${w.ayah_number}`;
+      let list = wordsMap.get(key);
+      if (!list) {
+        list = [];
+        wordsMap.set(key, list);
+      }
+      list.push(w);
+    }
+  }
+
+  const isRootOrLemma = spec.type === 'ROOT' || spec.type === 'LEMMA';
+  const matchField = spec.type === 'ROOT' ? 'root' : 'lemma';
+  const targetNorm = spec.type === 'ROOT' ? spec.root : spec.lemma;
+  const targetRaw = isRootOrLemma
+    ? (spec.type === 'ROOT'
+        ? spec.rawQuery.replace(/^(?:root|جذر):/i, '').trim().replace(/[-\s]/g, '')
+        : spec.rawQuery.replace(/^(?:lem|lemma|مادہ|مادۂ):/i, '').trim())
+    : '';
+  const textPat = !isRootOrLemma ? (spec.cleanPattern || spec.cleanQuery) : '';
+
+  const results = [];
+  for (const item of paged) {
+    const key = `${item.surah_id}:${item.ayah_number}`;
+    const ayah = ayahMap.get(key);
     if (!ayah) continue;
 
-    const tr = getTranslationStmt.get(item.surah_id, item.ayah_number);
-    const words = getMatchedWordsStmt.all(item.surah_id, item.ayah_number);
+    const tr = translationMap.get(key);
+    const words = wordsMap.get(key) || [];
 
     // Identify which words in the verse matched the query
     const matchedPositions = [];
-    if (spec.type === 'ROOT') {
+    if (isRootOrLemma) {
       for (const w of words) {
-        if (w.root === spec.root) matchedPositions.push(w.position);
+        if (w[matchField] === targetRaw || w[matchField] === targetNorm) {
+          matchedPositions.push(w.position);
+        }
       }
-    } else if (spec.type === 'LEMMA') {
-      for (const w of words) {
-        if (w.lemma === spec.lemma) matchedPositions.push(w.position);
+      if (matchedPositions.length === 0 && targetNorm) {
+        for (const w of words) {
+          if (w[matchField] && normalizeArabic(w[matchField]) === targetNorm) {
+            matchedPositions.push(w.position);
+          }
+        }
       }
-    } else if (spec.cleanPattern || spec.cleanQuery) {
-      const pat = spec.cleanPattern || spec.cleanQuery;
+    } else if (textPat) {
       for (const w of words) {
-        if (w.text_clean && (w.text_clean.includes(pat) || (spec.type === 'WILDCARD' && matchesWildcard(w.text_clean, pat)))) {
+        if (w.text_clean && (w.text_clean.includes(textPat) || (spec.type === 'WILDCARD' && matchesWildcard(w.text_clean, textPat)))) {
           matchedPositions.push(w.position);
         }
       }

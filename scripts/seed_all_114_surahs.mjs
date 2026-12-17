@@ -2,88 +2,26 @@ import { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
+import {
+  POS_MAP,
+  GRAMMAR_MAP,
+  parseMorphologyCorpus
+} from './rebuild_sacred_integrity.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DB_PATH = path.join(__dirname, '..', 'data', 'quran_study.db');
-const MORPH_PATH = path.join(__dirname, '..', 'data', 'morphology.txt');
+const MORPH_PATH = path.join(__dirname, '..', 'raw', 'leeds-corpus', 'v0.4', 'morphology.txt');
 
 const db = new DatabaseSync(DB_PATH);
 
-// Arabic Buckwalter transliteration table
-const BW_MAP = {
-  'A': 'ا', 'b': 'ب', 't': 'ت', 'v': 'ث', 'j': 'ج', 'H': 'ح', 'x': 'خ',
-  'd': 'د', '*': 'ذ', 'r': 'ر', 'z': 'ز', 's': 'س', '$': 'ش', 'S': 'ص',
-  'D': 'ض', 'T': 'ط', 'Z': 'ظ', 'E': 'ع', 'g': 'غ', 'f': 'ف', 'q': 'ق',
-  'k': 'ك', 'l': 'ل', 'm': 'م', 'n': 'ن', 'h': 'ه', 'w': 'و', 'Y': 'ى',
-  'y': 'ي', '{': 'ا', '\'': 'ء', '>': 'أ', '<': 'إ', '&': 'ؤ', '}': 'ئ',
-  '`': 'ٰ'
-};
-
-const POS_MAP = {
-  'N': 'اسم', 'PN': 'اسم علم', 'V': 'فعل', 'P': 'حرف جر', 'DET': 'أداة تعریف',
-  'PRON': 'ضمیر', 'DEM': 'اسم إشارة', 'REL': 'اسم موصول', 'ADJ': 'صفة / نعت',
-  'CONJ': 'حرف عطف', 'NEG': 'حرف نفی', 'SUB': 'حرف مصدري', 'COND': 'حرف شرط',
-  'INTG': 'اسم استفهام', 'VOC': 'حرف نداء', 'RES': 'أداة حصر', 'EXP': 'أداة استثناء',
-  'INC': 'حرف ابتداء', 'SUR': 'حرف فجاءة', 'ACC': 'حرف مشبه بالفعل'
-};
-
-const GRAMMAR_MAP = {
-  'NOM': 'مرفوع', 'ACC': 'منصوب', 'GEN': 'مجرور', 'JUS': 'مجزوم', 'IND': 'مرفوع',
-  'PERF': 'ماضٍ', 'IMPF': 'مضارع', 'IMPV': 'أمر', 'PASS': 'مبني للمجهول', 'ACT': 'مبني للمعلوم',
-  'M': 'مذكر', 'MS': 'مفرد مذكر', 'F': 'مؤنث', 'FS': 'مفرد مؤنث',
-  'MD': 'مثنى مذكر', 'FD': 'مثنى مؤنث', 'MP': 'جمع مذكر', 'FP': 'جمع مؤنث',
-  '1S': 'متكلم مفرد', '1P': 'متكلم جمع', '2MS': 'مخاطب مفرد مذكر',
-  '2FS': 'مخاطب مفرد مؤنث', '2D': 'مخاطب مثنى', '2MP': 'مخاطب جمع مذكر',
-  '3MS': 'غائب مفرد مذكر', '3FS': 'غائب مفرد مؤنث', '3D': 'غائب مثنى', '3MP': 'غائب جمع مذكر'
-};
-
-function bwToAr(s) {
-  if (!s) return null;
-  return s.split('').map(c => BW_MAP[c] || c).join('');
-}
-
-console.log("Loading morphology index into memory...");
-const morphCache = new Map();
+console.log('Loading morphology index (STEM POS + complete 45-tag POS_MAP)...');
+let morphCache = new Map();
 if (fs.existsSync(MORPH_PATH)) {
-  const lines = fs.readFileSync(MORPH_PATH, 'utf-8').split('\n');
-  for (const line of lines) {
-    if (!line || line.startsWith('#')) continue;
-    const parts = line.split('\t');
-    if (parts.length < 4) continue;
-    const [locStr, form, tag, features] = parts;
-    const m = locStr.match(/\((\d+):(\d+):(\d+):(\d+)\)/);
-    if (!m) continue;
-    const key = `${m[1]}:${m[2]}:${m[3]}`;
-    
-    let root = null;
-    let lemma = null;
-    const featList = [];
-    for (const item of features.split('|')) {
-      if (item.startsWith('ROOT:')) {
-        root = bwToAr(item.split(':')[1]);
-      } else if (item.startsWith('LEM:')) {
-        lemma = bwToAr(item.split(':')[1]);
-      } else if (GRAMMAR_MAP[item]) {
-        featList.push(GRAMMAR_MAP[item]);
-      }
-    }
-    const pos = POS_MAP[tag] || tag;
-    if (pos && !featList.includes(pos)) featList.unshift(pos);
-
-    if (!morphCache.has(key)) {
-      morphCache.set(key, { root, lemma, pos, featList });
-    } else {
-      const existing = morphCache.get(key);
-      if (root && !existing.root) existing.root = root;
-      if (lemma && !existing.lemma) existing.lemma = lemma;
-      for (const f of featList) {
-        if (!existing.featList.includes(f)) existing.featList.push(f);
-      }
-    }
-  }
+  const { wordSummaries } = parseMorphologyCorpus(MORPH_PATH);
+  morphCache = wordSummaries;
 }
-console.log(`Morphology loaded: ${morphCache.size} word entries.`);
+console.log(`Morphology loaded: ${morphCache.size} word entries (POS_MAP=${Object.keys(POS_MAP).length}, GRAMMAR_MAP=${Object.keys(GRAMMAR_MAP).length}).`);
 
 async function fetchWithRetry(url, retries = 3) {
   for (let attempt = 1; attempt <= retries; attempt++) {
@@ -99,40 +37,39 @@ async function fetchWithRetry(url, retries = 3) {
 }
 
 // Prepared Statements matching exact table columns
-const insertAyah = db.prepare(`
-  INSERT OR REPLACE INTO ayahs (
-    surah_id, ayah_number, verse_key, text_uthmani, text_indopak, text_tajweed,
-    page_madani, page_indopak, audio_url, audio_segments
-  ) VALUES (
-    @surah_id, @ayah_number, @verse_key, @text_uthmani, @text_indopak, @text_tajweed,
-    @page_madani, @page_indopak, @audio_url, @audio_segments
-  )
-`);
+const insertAyah = db.prepare([
+  'INSERT OR REPLACE INTO ayahs (',
+  '  surah_id, ayah_number, verse_key, text_uthmani, text_indopak, text_tajweed,',
+  '  page_madani, page_indopak, audio_url, audio_segments',
+  ') VALUES (',
+  '  @surah_id, @ayah_number, @verse_key, @text_uthmani, @text_indopak, @text_tajweed,',
+  '  @page_madani, @page_indopak, @audio_url, @audio_segments',
+  ')'
+].join('\n'));
 
-const insertWord = db.prepare(`
-  INSERT OR REPLACE INTO words (
-    surah_id, ayah_number, position, location, text_uthmani, text_indopak,
-    translation_ur, translation_en, audio_url, root, lemma, pos_tag, grammar_details
-  ) VALUES (
-    @surah_id, @ayah_number, @position, @location, @text_uthmani, @text_indopak,
-    @translation_ur, @translation_en, @audio_url, @root, @lemma, @pos_tag, @grammar_details
-  )
-`);
+const insertWord = db.prepare([
+  'INSERT OR REPLACE INTO words (',
+  '  surah_id, ayah_number, position, location, text_uthmani, text_indopak,',
+  '  translation_ur, translation_en, audio_url, root, lemma, pos_tag, grammar_details',
+  ') VALUES (',
+  '  @surah_id, @ayah_number, @position, @location, @text_uthmani, @text_indopak,',
+  '  @translation_ur, @translation_en, @audio_url, @root, @lemma, @pos_tag, @grammar_details',
+  ')'
+].join('\n'));
 
-const insertTranslation = db.prepare(`
-  INSERT OR REPLACE INTO translations (
-    surah_id, ayah_number, author_id, author_name, language, text
-  ) VALUES (
-    @surah_id, @ayah_number, @author_id, @author_name, @language, @text
-  )
-`);
+const insertTranslation = db.prepare([
+  'INSERT OR REPLACE INTO translations (',
+  '  surah_id, ayah_number, author_id, author_name, language, text, resource_id',
+  ') VALUES (',
+  '  @surah_id, @ayah_number, @author_id, @author_name, @language, @text, @resource_id',
+  ')'
+].join('\n'));
 
-// Authors map
+// Canonical Quran.com translation resource IDs (233 is Hebrew and excluded; 234 is Jalandhari Urdu)
 const TRANSLATION_AUTHORS = {
-  234: { id: "taqi_usmani", name: "مفتی محمد تقی عثمانی", lang: "ur" },
-  233: { id: "jalandhari", name: "فتح محمد جالندھری", lang: "ur" },
-  97: { id: "maududi", name: "سید ابوالاعلیٰ مودودی", lang: "ur" },
-  131: { id: "sahih_intl", name: "Saheeh International", lang: "en" }
+  234: { id: 'jalandhari', name: 'فتح محمد جالندھری', lang: 'ur', resource_id: 'quran.com:234' },
+  97: { id: 'maududi', name: 'سید ابوالاعلیٰ مودودی', lang: 'ur', resource_id: 'quran.com:97' },
+  20: { id: 'sahih_intl', name: 'Saheeh International', lang: 'en', resource_id: 'quran.com:20' }
 };
 
 const existingSurahs = new Set(
@@ -162,7 +99,11 @@ for (const surah of allSurahs) {
     const indopakMap = new Map((indopakData.verses || []).map(v => [v.verse_key, v.text_indopak]));
 
     // 3. Verses + Words + Translations (per_page 350 covers all remaining surahs)
-    const versesData = await fetchWithRetry(`https://api.quran.com/api/v4/verses/by_chapter/${surah.id}?words=true&word_fields=location,text_uthmani,text_indopak,translation,transliteration,page_number&translations=234,233,97,131&per_page=350`);
+    const versesUrl =
+      `https://api.quran.com/api/v4/verses/by_chapter/${surah.id}` +
+      '?words=true&word_fields=location,text_uthmani,text_indopak,translation,transliteration,page_number' +
+      '&translations=234,97,20&per_page=350';
+    const versesData = await fetchWithRetry(versesUrl);
     const verses = versesData.verses || [];
 
     // 4. Urdu WBW
@@ -221,8 +162,8 @@ for (const surah of allSurahs) {
           audio_url: w.audio_url || null,
           root: morph?.root || null,
           lemma: morph?.lemma || null,
-          pos_tag: morph?.pos || null,
-          grammar_details: morph?.featList ? morph.featList.join(' • ') : null
+          pos_tag: morph?.pos_tag || null,
+          grammar_details: morph?.grammar_details || null
         });
       }
 
@@ -230,14 +171,15 @@ for (const surah of allSurahs) {
       for (const t of (v.translations || [])) {
         const auth = TRANSLATION_AUTHORS[t.resource_id];
         if (auth) {
-          const cleanText = (t.text || '').replace(/<sup[^>]*>.*?<\/sup>/g, '').trim();
+          const cleanText = (t.text || '').replace(/<sup[^>]*>[\s\S]*?<\/sup>/gi, '').trim();
           insertTranslation.run({
             surah_id: surah.id,
             ayah_number: vNum,
             author_id: auth.id,
             author_name: auth.name,
             language: auth.lang,
-            text: cleanText
+            text: cleanText,
+            resource_id: auth.resource_id
           });
         }
       }
