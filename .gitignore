@@ -8,12 +8,17 @@ dist/
 build/
 release/
 
-# SQLite database, temporary journal and WAL files
+# SQLite databases, temporary journals, WAL/SHM, legacy raw morphology & backup files
 data/*.db
-data/*.db-journal
-data/*.db-wal
-data/*.db-shm
+data/*.db-*
+data/*.db*
+data/morphology.txt
 data/audio/
+*.bak
+
+# Local-only raw translation files (keep SOURCES.yaml, manifests/raw.sha256,
+# raw/tanzil/**, raw/leeds-corpus/**, and raw/quran-foundation/** tracked)
+raw/translations/
 
 # Python cache
 __pycache__/

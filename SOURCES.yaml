@@ -1,0 +1,302 @@
+# Al-Wahyain Corpus Provenance & Raw Source Manifest
+# Retrieval & Verification Date: 2026-12-16
+# Layer 1 (L1) raw files under raw/ are immutable (chmod 444) and verified via manifests/raw.sha256.
+
+schema_version: 1
+verified_at: "2026-12-16"
+
+sources:
+  # ---------------------------------------------------------------------------
+  # 1. Sacred Quranic Arabic Editions (L1 Verbatim Preserved)
+  # ---------------------------------------------------------------------------
+  - edition_id: "quran-tanzil-uthmani-v1.1"
+    corpus_type: "quran_text"
+    title: "Tanzil Quran Text (Uthmani, Version 1.1)"
+    author: "Tanzil Project"
+    url: "https://tanzil.net/pub/download/index.php?quranType=uthmani&outType=txt-2"
+    pinned_version: "1.1"
+    retrieval_date: "2026-12-16"
+    license: "CC BY 3.0 (Verbatim Only - No Derivatives on Sacred Text)"
+    redistributable: true
+    raw_path: "raw/tanzil/2026-12-16/quran-uthmani.txt"
+    sha256: "bf4f57b968d03f4131c070b1e285da9be0e0a108a21c910e872801ca273312c8"
+    record_count: 6236
+    db_target: "ayahs.text_tanzil_uthmani"
+
+  - edition_id: "quran-kfgqpc-medina-uthmani-v4"
+    corpus_type: "quran_text"
+    title: "King Fahd Glorious Quran Printing Complex (Medina Mushaf Uthmani via Quran.Foundation API v4)"
+    author: "King Fahd Glorious Quran Printing Complex / Quran.Foundation"
+    url: "https://api.quran.com/api/v4/quran/verses/uthmani"
+    pinned_version: "quran.com-api-v4@2026-12-16"
+    retrieval_date: "2026-12-16"
+    license: "Quran.Foundation Terms of Service / KFGQPC Sacred Text Terms"
+    redistributable: true
+    raw_path: "raw/quran-foundation/2026-12-16/quran-uthmani.json"
+    sha256: "3754c592dd15d7047d5b4339737ad3171c5c1d431a8c3e4c1eee7781c135d58c"
+    record_count: 6236
+    db_target: "ayahs.text_uthmani"
+
+  - edition_id: "quran-indopak-15line-v4"
+    corpus_type: "quran_text"
+    title: "Indo-Pak Nastaleeq Quran Text (Quran.Foundation API v4)"
+    author: "Quran.Foundation"
+    url: "https://api.quran.com/api/v4/quran/verses/indopak"
+    pinned_version: "quran.com-api-v4"
+    retrieval_date: "2026-12-16"
+    license: "Quran.Foundation API Terms of Service"
+    redistributable: true
+    raw_path: null
+    sha256: null
+    record_count: 6236
+    db_target: "ayahs.text_indopak"
+
+  # ---------------------------------------------------------------------------
+  # 2. Morphology & Grammatical Corpus (L1 Verbatim Preserved)
+  # ---------------------------------------------------------------------------
+  - edition_id: "leeds-quranic-arabic-corpus-v0.4"
+    corpus_type: "morphology"
+    title: "Quranic Arabic Corpus Morphology (Version 0.4)"
+    author: "Kais Dukes (Language Research Group, University of Leeds)"
+    url: "https://corpus.quran.com/download/"
+    pinned_version: "0.4"
+    retrieval_date: "2026-12-16"
+    license: "GPL-3.0 (Built on Tanzil Uthmani v1.0.2 CC BY-ND 3.0)"
+    redistributable: true
+    raw_path: "raw/leeds-corpus/v0.4/morphology.txt"
+    sha256: "a1d12923815341face765083805d2148ed2d9f5cc3f7d6665219d887675d8c46"
+    record_count: 128219
+    db_target: "word_morphemes, words"
+
+  # ---------------------------------------------------------------------------
+  # 3. Translations (9 Canonical Editions: 6 Urdu, 3 English)
+  # ---------------------------------------------------------------------------
+  - edition_id: "trans-ur-jalandhari"
+    corpus_type: "translation"
+    title: "Fateh Muhammad Jalandhari Urdu Translation"
+    author: "فتح محمد جالندھری (Fateh Muhammad Jalandhari)"
+    url: "https://api.quran.com/api/v4/quran/translations/234"
+    pinned_version: "quran.com:234"
+    retrieval_date: "2026-12-16"
+    license: "Public Domain (Author d. 1947/1948 CE) via Quran.Foundation API v4"
+    redistributable: true
+    raw_path: "raw/translations/quran-com-v4-234-jalandhari.json"
+    sha256: "6efc7ad080d0023484b38cd68b078aa119bb2417dc69cf3c4c7afc9ffbe9ac36"
+    record_count: 6236
+    db_target: "translations (author_id='jalandhari')"
+
+  - edition_id: "trans-ur-taqi-usmani"
+    corpus_type: "translation"
+    title: "Aasan Tarjuma-e-Quran (Urdu)"
+    author: "مفتی محمد تقی عثمانی (Mufti Muhammad Taqi Usmani)"
+    url: "https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@93e6f64925ae76273520d636fcaaf061129f2316/editions/urd-muhammadtaqiusm.json"
+    pinned_version: "fawazahmed0/quran-api@93e6f64925ae76273520d636fcaaf061129f2316:urd-muhammadtaqiusm"
+    retrieval_date: "2026-12-16"
+    license: "All Rights Reserved by Author/Maktaba Ma'ariful Quran (Unlicense upstream repo packaging; personal/educational offline use only)"
+    redistributable: false
+    raw_path: "raw/translations/quran-api-93e6f64-urd-muhammadtaqiusm.json"
+    sha256: "0116489e1228a58a67c2d36fd18d17e85d5139600e3f13dc0e8a8ec66a7e5da0"
+    record_count: 6236
+    db_target: "translations (author_id='taqi_usmani')"
+
+  - edition_id: "trans-ur-maududi"
+    corpus_type: "translation"
+    title: "Tafheem-ul-Quran Urdu Translation"
+    author: "سید ابوالاعلیٰ مودودی (Sayyid Abul Ala Maududi)"
+    url: "https://api.quran.com/api/v4/quran/translations/97"
+    pinned_version: "quran.com:97"
+    retrieval_date: "2026-12-16"
+    license: "Copyright Idara Tarjuman-ul-Quran via Quran.Foundation API (non-commercial educational use)"
+    redistributable: false
+    raw_path: null
+    sha256: null
+    record_count: 6236
+    db_target: "translations (author_id='maududi')"
+
+  - edition_id: "trans-ur-junagarhi"
+    corpus_type: "translation"
+    title: "Maulana Muhammad Junagarhi Urdu Translation"
+    author: "مولانا محمد جوناگڑھی (Maulana Muhammad Junagarhi)"
+    url: "https://api.quran.com/api/v4/quran/translations/54"
+    pinned_version: "quran.com:54"
+    retrieval_date: "2026-12-16"
+    license: "Public Domain (Author d. 1941) / King Fahd Complex Edition via Quran.Foundation API"
+    redistributable: true
+    raw_path: null
+    sha256: null
+    record_count: 6236
+    db_target: "translations (author_id='junagarhi')"
+
+  - edition_id: "trans-ur-mahmud-hasan"
+    corpus_type: "translation"
+    title: "Shaykh al-Hind Maulana Mahmud al-Hasan Urdu Translation"
+    author: "شیخ الہند مولانا محمود الحسن (Maulana Mahmud al-Hasan)"
+    url: "https://api.quran.com/api/v4/quran/translations/151"
+    pinned_version: "quran.com:151"
+    retrieval_date: "2026-12-16"
+    license: "Public Domain (Author d. 1920) via Quran.Foundation API"
+    redistributable: true
+    raw_path: null
+    sha256: null
+    record_count: 6236
+    db_target: "translations (author_id='mahmud_hasan')"
+
+  - edition_id: "trans-ur-israr-ahmad"
+    corpus_type: "translation"
+    title: "Bayan-ul-Quran Urdu Translation"
+    author: "ڈاکٹر اسرار احمد (Dr. Israr Ahmad)"
+    url: "https://api.quran.com/api/v4/quran/translations/158"
+    pinned_version: "quran.com:158"
+    retrieval_date: "2026-12-16"
+    license: "Anjuman Khuddam-ul-Quran Lahore via Quran.Foundation API (educational/da'wah distribution)"
+    redistributable: false
+    raw_path: null
+    sha256: null
+    record_count: 6236
+    db_target: "translations (author_id='israr_ahmad')"
+
+  - edition_id: "trans-en-sahih-intl"
+    corpus_type: "translation"
+    title: "Saheeh International English Translation"
+    author: "Saheeh International (Abul-Qasim Publishing House)"
+    url: "https://api.quran.com/api/v4/quran/translations/20"
+    pinned_version: "quran.com:20"
+    retrieval_date: "2026-12-16"
+    license: "Non-commercial free distribution permitted verbatim via Quran.Foundation API"
+    redistributable: false
+    raw_path: null
+    sha256: null
+    record_count: 6236
+    db_target: "translations (author_id='sahih_intl')"
+
+  - edition_id: "trans-en-taqi-usmani"
+    corpus_type: "translation"
+    title: "The Meanings of the Noble Qur'an (English)"
+    author: "Mufti Muhammad Taqi Usmani"
+    url: "https://api.quran.com/api/v4/quran/translations/84"
+    pinned_version: "quran.com:84"
+    retrieval_date: "2026-12-16"
+    license: "All Rights Reserved by Author/Maktaba Ma'ariful Quran via Quran.Foundation API"
+    redistributable: false
+    raw_path: null
+    sha256: null
+    record_count: 6236
+    db_target: "translations (author_id='taqi_usmani_en')"
+
+  - edition_id: "trans-en-abdel-haleem"
+    corpus_type: "translation"
+    title: "The Qur'an: A New Translation (Oxford World's Classics)"
+    author: "M.A.S. Abdel Haleem"
+    url: "https://api.quran.com/api/v4/quran/translations/85"
+    pinned_version: "quran.com:85"
+    retrieval_date: "2026-12-16"
+    license: "Copyright Oxford University Press (2004) via Quran.Foundation API"
+    redistributable: false
+    raw_path: null
+    sha256: null
+    record_count: 6236
+    db_target: "translations (author_id='abdel_haleem')"
+
+  # ---------------------------------------------------------------------------
+  # 4. Urdu Tafasir (6 Commentaries)
+  # ---------------------------------------------------------------------------
+  - edition_id: "tafsir-ur-tafheem"
+    corpus_type: "tafsir"
+    title: "تفہیم القرآن (Tafheem-ul-Quran)"
+    author: "مولانا سید ابوالاعلیٰ مودودی"
+    url: "https://www.readmaududi.com"
+    pinned_version: "readmaududi-equranlibrary-2026"
+    retrieval_date: "2026-12-16"
+    license: "Copyright Idara Tarjuman-ul-Quran (personal/non-commercial study only)"
+    redistributable: false
+    raw_path: null
+    sha256: null
+    record_count: 6350
+    db_target: "tafasir (tafsir_slug='tafheem')"
+
+  - edition_id: "tafsir-ur-maarif"
+    corpus_type: "tafsir"
+    title: "معارف القرآن (Ma'ariful Quran)"
+    author: "مفتی محمد شفیع عثمانی"
+    url: "https://www.equranlibrary.com"
+    pinned_version: "equranlibrary-maarifulquran-2026"
+    retrieval_date: "2026-12-16"
+    license: "Copyright Maktaba Ma'ariful Quran Karachi (personal/non-commercial study only)"
+    redistributable: false
+    raw_path: null
+    sha256: null
+    record_count: 6236
+    db_target: "tafasir (tafsir_slug='maarif')"
+
+  - edition_id: "tafsir-ur-ibn-kathir"
+    corpus_type: "tafsir"
+    title: "تفسیر ابنِ کثیر (اردو) (Tafsir Ibn Kathir Urdu)"
+    author: "حافظ عماد الدین ابنِ کثیر"
+    url: "https://quran.com"
+    pinned_version: "quran.com-ur-ibn-kathir-2026"
+    retrieval_date: "2026-12-16"
+    license: "Classical Arabic Public Domain; Urdu translation copyright Darussalam (personal/non-commercial study only)"
+    redistributable: false
+    raw_path: null
+    sha256: null
+    record_count: 6236
+    db_target: "tafasir (tafsir_slug='ibn_kathir')"
+
+  - edition_id: "tafsir-ur-bayan-ul-quran"
+    corpus_type: "tafsir"
+    title: "بیان القرآن (Bayan-ul-Quran)"
+    author: "ڈاکٹر اسرار احمد"
+    url: "https://tanzeemdigitallibrary.com/Book/bayan-ul-quran/11/60135/60572/83356"
+    pinned_version: "tanzeemdigitallibrary-2026"
+    retrieval_date: "2026-12-16"
+    license: "Markazi Anjuman Khuddam-ul-Quran Lahore (non-commercial da'wah/study only)"
+    redistributable: false
+    raw_path: null
+    sha256: null
+    record_count: 6329
+    db_target: "tafasir (tafsir_slug='bayan_ul_quran')"
+
+  - edition_id: "tafsir-ur-tayseer"
+    corpus_type: "tafsir"
+    title: "تیسیر القرآن (Tayseer-ul-Quran)"
+    author: "مولانا عبدالرحمٰن کیلانی"
+    url: "https://www.equranlibrary.com"
+    pinned_version: "equranlibrary-taiseerulquran-2026"
+    retrieval_date: "2026-12-16"
+    license: "Maktaba al-Salam Lahore (personal/non-commercial study only)"
+    redistributable: false
+    raw_path: null
+    sha256: null
+    record_count: 6236
+    db_target: "tafasir (tafsir_slug='tayseer')"
+
+  - edition_id: "tafsir-ur-saadi"
+    corpus_type: "tafsir"
+    title: "تفسیر السعدی (Tafsir as-Sa'di Urdu)"
+    author: "شیخ عبدالرحمٰن بن ناصر السعدی"
+    url: "https://www.equranlibrary.com"
+    pinned_version: "equranlibrary-saadi-2026"
+    retrieval_date: "2026-12-16"
+    license: "Darussalam Urdu Edition (personal/non-commercial study only)"
+    redistributable: false
+    raw_path: null
+    sha256: null
+    record_count: 6236
+    db_target: "tafasir (tafsir_slug='saadi')"
+
+  # ---------------------------------------------------------------------------
+  # 5. Classical Arabic-to-Urdu Grammatical I'rab
+  # ---------------------------------------------------------------------------
+  - edition_id: "irab-ur-ahmed-yar"
+    corpus_type: "irab"
+    title: "لغات القرآن و اعراب القرآن (Lughat-ul-Quran / Urdu I'rab)"
+    author: "پروفیسر حافظ احمد یار (Prof. Hafiz Ahmed Yar)"
+    url: "https://www.hafizahmedyar.com/lughat-ul-quran-text/"
+    pinned_version: "tanzeemdigitallibrary-ahmedyar-2026"
+    retrieval_date: "2026-12-16"
+    license: "Markazi Anjuman Khuddam-ul-Quran / Tanzeem Digital Library (non-commercial study only)"
+    redistributable: false
+    raw_path: null
+    sha256: null
+    record_count: 340
+    db_target: "urdu_irab_ahmedyar"
