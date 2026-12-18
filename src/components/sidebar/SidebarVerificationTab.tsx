@@ -86,14 +86,14 @@ export const SidebarVerificationTab: React.FC = () => {
           </p>
         </div>
 
-        {/* 4. Morphology & Treebank Sanad */}
+        {/* 4. Morphology & Urdu I'rab Sanad */}
         <div className="p-4 rounded-xl bg-slate-50/60 dark:bg-slate-800/30 border border-slate-200/80 dark:border-slate-800 space-y-2">
           <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
             <Check className="w-4 h-4 text-[#2ca4ab] shrink-0" />
-            <span>4. Verbatim Leeds Word Morphology vs. Heuristic Treebank &amp; Generated Sarf</span>
+            <span>4. Verbatim Leeds Word Morphology &amp; Urdu I&apos;rab Treatise</span>
           </div>
           <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed pl-6">
-            Token-level morphological tags, roots, and lemmas across all 77,429 words derive from the <strong>Quranic Arabic Corpus (University of Leeds, Dr. Kais Dukes — GPL-3.0)</strong> alongside 340 chapters of Prof. Hafiz Ahmed Yar&apos;s Urdu grammatical treatise (<em>Lughat, Irab wa Rasm-ul-Quran</em>). For scholarly transparency, syntactic dependency arcs in the visual treebank are labeled as <strong>Automated Heuristic Analysis</strong>, and the 10-form verbal conjugation tables are labeled as <strong>Generated Tri-literal Templates (قیاسی گردان)</strong>.
+            Token-level STEM morphological tags, roots, lemmas, and 128,219 sub-word morpheme segments across all 77,429 words derive verbatim from the <strong>Quranic Arabic Corpus (University of Leeds, Dr. Kais Dukes — GPL-3.0)</strong>, powering hover word analysis, Root Concordance, and lexical search alongside 340 passages of Prof. Hafiz Ahmed Yar&apos;s Urdu grammatical treatise (<em>Lughat, Irab wa Rasm-ul-Quran</em>) integrated into Translation and Tafseer views.
           </p>
         </div>
 

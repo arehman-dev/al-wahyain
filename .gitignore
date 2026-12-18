@@ -16,9 +16,10 @@ data/morphology.txt
 data/audio/
 *.bak
 
-# Local-only raw translation files (keep SOURCES.yaml, manifests/raw.sha256,
+# Local-only raw translation & snapshot files (keep SOURCES.yaml, manifests/raw.sha256,
 # raw/tanzil/**, raw/leeds-corpus/**, and raw/quran-foundation/** tracked)
 raw/translations/
+raw/local-snapshots/
 
 # Python cache
 __pycache__/

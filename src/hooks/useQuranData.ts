@@ -7,7 +7,7 @@ interface UseQuranDataOptions {
   setCurrentSurahId: React.Dispatch<React.SetStateAction<number>>;
   currentAyahNumber: number;
   setCurrentAyahNumber: React.Dispatch<React.SetStateAction<number>>;
-  isQuranOrSarf: boolean;
+  isMushafMode: boolean;
   onStopAudio: () => void;
 }
 
@@ -20,7 +20,7 @@ export function useQuranData({
   setCurrentSurahId,
   currentAyahNumber,
   setCurrentAyahNumber,
-  isQuranOrSarf,
+  isMushafMode,
   onStopAudio
 }: UseQuranDataOptions) {
   const [surahs, setSurahs] = useState<Surah[]>([]);
@@ -153,7 +153,7 @@ export function useQuranData({
         onStopAudio();
         setCurrentSurahId(surahId);
       }
-      const nextNum = isQuranOrSarf && num === 0 ? 1 : num;
+      const nextNum = isMushafMode && num === 0 ? 1 : num;
       setCurrentAyahNumber(nextNum);
       if (
         (surahId === undefined || surahId === currentSurahId) &&
@@ -168,7 +168,7 @@ export function useQuranData({
       currentSurahId,
       currentAyahNumber,
       currentAyah?.page_madani,
-      isQuranOrSarf,
+      isMushafMode,
       onStopAudio,
       setCurrentSurahId,
       setCurrentAyahNumber
@@ -182,21 +182,21 @@ export function useQuranData({
       setCurrentAyahNumber(prev => prev + 1);
     } else if (currentSurahId < 114) {
       setCurrentSurahId(prev => prev + 1);
-      setCurrentAyahNumber(isQuranOrSarf ? 1 : 0);
+      setCurrentAyahNumber(isMushafMode ? 1 : 0);
     }
   }, [
     clearPageFlipGuards,
     currentSurah,
     currentAyahNumber,
     currentSurahId,
-    isQuranOrSarf,
+    isMushafMode,
     setCurrentSurahId,
     setCurrentAyahNumber
   ]);
 
   const handlePrevAyah = useCallback(() => {
     clearPageFlipGuards();
-    const minAyah = isQuranOrSarf ? 1 : 0;
+    const minAyah = isMushafMode ? 1 : 0;
     if (currentAyahNumber > minAyah) {
       setCurrentAyahNumber(prev => prev - 1);
     } else if (currentSurahId > 1) {
@@ -211,7 +211,7 @@ export function useQuranData({
     currentAyahNumber,
     currentSurahId,
     surahs,
-    isQuranOrSarf,
+    isMushafMode,
     setCurrentSurahId,
     setCurrentAyahNumber
   ]);

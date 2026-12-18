@@ -23,7 +23,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.mjs",
     "preview": "vite preview",
-    "desktop:start": "npm run build && electron .",
+    "desktop:start": "npm run build && sh -c 'if [ \"$(uname)\" = Linux ] && [ ! -u node_modules/electron/dist/chrome-sandbox ]; then electron . --no-sandbox; else electron .; fi'",
     "desktop:pack": "npm run build && electron-builder --dir",
     "desktop:build": "npm run build && electron-builder",
     "db:export-public": "node scripts/export_redistributable_db.mjs"

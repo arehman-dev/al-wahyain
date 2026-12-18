@@ -24,7 +24,7 @@ export const App: React.FC = () => {
     setCurrentSurahId: prefs.setCurrentSurahId,
     currentAyahNumber: prefs.currentAyahNumber,
     setCurrentAyahNumber: prefs.setCurrentAyahNumber,
-    isQuranOrSarf: prefs.isQuranOrSarf,
+    isMushafMode: prefs.isMushafMode,
     onStopAudio: dialogs.stopAudio
   });
 

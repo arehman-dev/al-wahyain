@@ -10,15 +10,13 @@ interface QuickPeekDrawerProps {
   tafasir: TafsirEntry[];
   onClose: () => void;
   onOpenFullTafsir: () => void;
-  onOpenFullMorphology: () => void;
 }
 
 export const QuickPeekDrawer: React.FC<QuickPeekDrawerProps> = ({
   ayah,
   tafasir,
   onClose,
-  onOpenFullTafsir,
-  onOpenFullMorphology
+  onOpenFullTafsir
 }) => {
   const [activeTab, setActiveTab] = useState<'tafsir' | 'morphology'>('tafsir');
 
@@ -149,12 +147,6 @@ export const QuickPeekDrawer: React.FC<QuickPeekDrawerProps> = ({
           <div>
             <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-100 dark:border-slate-800">
               <span className="text-xs font-bold text-slate-500 font-ibm">الفاظ کی صرفی تفصیل</span>
-              <button
-                onClick={onOpenFullMorphology}
-                className="text-xs text-[#0e7490] dark:text-[#2ca4ab] hover:underline font-semibold cursor-pointer font-ibm"
-              >
-                مکمل صرفی اسکرین پر جائیں ←
-              </button>
             </div>
 
             <div className="space-y-3" dir="rtl">

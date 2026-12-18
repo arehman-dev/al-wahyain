@@ -11,7 +11,6 @@ import {
   PageData,
   LexicalSearchResponse,
   AutocompleteResponse,
-  AyahTreebankResponse,
   UrduIrabResponse,
   SurahIntroResponse
 } from '../types/quran';
@@ -75,12 +74,6 @@ export async function fetchTafasir(surahId: number, ayahNumber: number): Promise
 export async function fetchRootDetails(root: string): Promise<RootDetail> {
   const res = await fetch(`${BASE_URL}/roots/${encodeURIComponent(root)}`);
   if (!res.ok) throw new Error(`Failed to fetch root details for ${root}`);
-  return res.json();
-}
-
-export async function fetchAyahTreebank(surahId: number, ayahNumber: number): Promise<AyahTreebankResponse> {
-  const res = await fetch(`${BASE_URL}/treebank/${surahId}/${ayahNumber}`);
-  if (!res.ok) throw new Error(`Failed to fetch treebank for ${surahId}:${ayahNumber}`);
   return res.json();
 }
 

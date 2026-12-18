@@ -9,7 +9,6 @@ interface MushafViewProps {
   scriptMode?: ScriptMode;
   showTajweed: boolean;
   onSelectAyah: (num: number, surahId?: number) => void;
-  onOpenMorphology?: (ayahNumber: number) => void;
   onOpenTafsir?: (ayahNumber: number) => void;
   isPlaying: boolean;
   activePlayingAyah: number | null;

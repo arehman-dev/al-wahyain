@@ -37,6 +37,10 @@ export const UrduIrabViewer: React.FC<UrduIrabViewerProps> = ({
   useEffect(() => {
     let isMounted = true;
     setLoading(true);
+    setData(null);
+    setActiveWordId(null);
+    setCopiedId(null);
+    wordRefs.current = {};
     fetchUrduIrab(surahId, ayahNumber)
       .then(res => {
         if (isMounted) {
@@ -45,7 +49,10 @@ export const UrduIrabViewer: React.FC<UrduIrabViewerProps> = ({
         }
       })
       .catch(() => {
-        if (isMounted) setLoading(false);
+        if (isMounted) {
+          setData(null);
+          setLoading(false);
+        }
       });
 
     return () => { isMounted = false; };

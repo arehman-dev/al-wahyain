@@ -1,14 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  Copy, 
-  Check, 
-  BookOpen,
-  ChevronDown,
-  ChevronUp
-} from 'lucide-react';
+import { Copy, Check, BookOpen, ChevronDown, ChevronUp, GraduationCap } from 'lucide-react';
 import { Ayah, TafsirEntry, ScriptMode, TafsirHighlight, HighlightColor, TafsirLayoutMode } from '../types/quran';
 import { InteractiveWord } from './WordTooltip';
 import { TextHighlighterBar } from './TextHighlighterBar';
+import { UrduIrabViewer } from './UrduIrabViewer';
 import { enhanceTafsirHtml } from '../utils/tafsirCrossReference';
 import { applyHighlightsToHtml } from '../utils/highlighterHelper';
 import { sanitizeHtml } from '../utils/sanitizeHtml';
@@ -61,6 +56,7 @@ export const TafsirView: React.FC<TafsirViewProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [selectedAuthorTab, setSelectedAuthorTab] = useState<string>('bayan_ul_quran');
+  const [isIrabExpanded, setIsIrabExpanded] = useState<boolean>(false);
 
   // Auto smooth-scroll to top when navigating to another ayah
   useEffect(() => {
@@ -121,12 +117,13 @@ export const TafsirView: React.FC<TafsirViewProps> = ({
       return posA - posB;
     });
 
-  // Ensure selected author exists in display list
+  // Ensure selected author exists in display list (while preserving Ahmed Yar I'rab tab)
   useEffect(() => {
+    if (selectedAuthorTab === 'ahmed_yar_irab' && currentAyah.ayah_number >= 1) return;
     if (displayTafasir.length > 0 && !displayTafasir.some(t => t.tafsir_slug === selectedAuthorTab)) {
       setSelectedAuthorTab(displayTafasir[0].tafsir_slug);
     }
-  }, [displayTafasir, selectedAuthorTab]);
+  }, [displayTafasir, selectedAuthorTab, currentAyah.ayah_number]);
 
   const renderEditorialCommentary = (entry: TafsirEntry, showHeader: boolean = true) => {
     const entryHighlights = highlights.filter(
@@ -263,14 +260,14 @@ export const TafsirView: React.FC<TafsirViewProps> = ({
       {/* ======================================================== */}
       {/* 2. SCHOLARLY SHARH (شرح و تفاسیر) — Clean Editorial Flow  */}
       {/* ======================================================== */}
-      {displayTafasir.length === 0 ? (
+      {displayTafasir.length === 0 && currentAyah.ayah_number < 1 ? (
         <div className="py-12 text-center text-slate-500 dark:text-slate-400 font-ibm space-y-2">
           <BookOpen className="w-8 h-8 mx-auto text-slate-300 dark:text-slate-600 mb-2" />
           <p className="font-bold">اس آیت کے لیے فی الحال کوئی تفسیر منتخب نہیں ہے</p>
           <p className="text-xs">سب ہیڈر بار میں &quot;ترتیب و انتخابِ تفاسیر&quot; سے تفاسیر کو فعال کریں۔</p>
         </div>
       ) : tafsirLayoutMode === 'focus' ? (
-        /* Focus Mode: Single Tafsir Stream with Author Tabs */
+        /* Focus Mode: Single Tafsir Stream with Author Tabs + Ahmed Yar I'rab */
         <div className="space-y-4">
           <div className="flex items-center gap-1.5 overflow-x-auto pb-2.5 border-b border-slate-200/60 dark:border-white/10 text-xs font-ibm select-none scrollbar-none">
             {displayTafasir.map((entry) => {
@@ -289,17 +286,37 @@ export const TafsirView: React.FC<TafsirViewProps> = ({
                 </button>
               );
             })}
+            {currentAyah.ayah_number >= 1 && (
+              <button
+                key="ribbon-ahmed_yar_irab"
+                onClick={() => setSelectedAuthorTab('ahmed_yar_irab')}
+                className={`px-3.5 py-1.5 rounded-xl border transition-all whitespace-nowrap font-medium cursor-pointer flex items-center gap-1.5 ${
+                  selectedAuthorTab === 'ahmed_yar_irab'
+                    ? 'border-amber-500 text-amber-700 dark:text-amber-300 bg-amber-500/10 font-bold'
+                    : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800'
+                }`}
+              >
+                <GraduationCap className="w-3.5 h-3.5 shrink-0" />
+                <span>اعراب و لغات — پروفیسر احمد یارؒ</span>
+              </button>
+            )}
           </div>
 
           <div>
-            {(() => {
+            {selectedAuthorTab === 'ahmed_yar_irab' && currentAyah.ayah_number >= 1 ? (
+              <UrduIrabViewer surahId={currentAyah.surah_id} ayahNumber={currentAyah.ayah_number} />
+            ) : (() => {
               const activeEntry = displayTafasir.find(t => t.tafsir_slug === selectedAuthorTab) || displayTafasir[0];
-              return activeEntry ? renderEditorialCommentary(activeEntry) : null;
+              return activeEntry ? renderEditorialCommentary(activeEntry) : (
+                <div className="py-8 text-center text-slate-500 dark:text-slate-400 font-ibm text-xs">
+                  سب ہیڈر بار میں &quot;ترتیب و انتخابِ تفاسیر&quot; سے تفاسیر کو فعال کریں۔
+                </div>
+              );
             })()}
           </div>
         </div>
       ) : (
-        /* Default: Stacked Editorial List (All Tafasir with Single-Row Header & Expand/Collapse) */
+        /* Default: Stacked Editorial List (All Tafasir + Collapsible Ahmed Yar I'rab) */
         <div className="space-y-4">
           {displayTafasir.map((entry) => {
             const isExpanded = expandedTafasir[entry.tafsir_slug] !== false;
@@ -308,7 +325,6 @@ export const TafsirView: React.FC<TafsirViewProps> = ({
                 key={`stacked-${entry.tafsir_slug}`} 
                 className="pb-3 border-b border-slate-200/60 dark:border-white/5 space-y-2"
               >
-                {/* Single Unified Header Row (Tafsir Name, Author, Copy & Expand/Collapse) */}
                 <div 
                   onClick={() => onToggleTafsir(entry.tafsir_slug)}
                   className="flex items-center justify-between cursor-pointer py-2 px-2.5 rounded-xl hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-colors select-none"
@@ -326,7 +342,6 @@ export const TafsirView: React.FC<TafsirViewProps> = ({
                       </span>
                     )}
                   </div>
-
                   <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-ibm">
                     <button
                       onClick={(e) => {
@@ -335,25 +350,38 @@ export const TafsirView: React.FC<TafsirViewProps> = ({
                       }}
                       className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-slate-500 hover:text-[#0e7490] dark:hover:text-[#2ca4ab] hover:bg-cyan-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                     >
-                      {copiedId === `tafsir-${entry.id}` ? (
-                        <Check className="w-3.5 h-3.5 text-[#2ca4ab]" />
-                      ) : (
-                        <Copy className="w-3.5 h-3.5" />
-                      )}
+                      {copiedId === `tafsir-${entry.id}` ? <Check className="w-3.5 h-3.5 text-[#2ca4ab]" /> : <Copy className="w-3.5 h-3.5" />}
                       <span className="text-[11px]">{copiedId === `tafsir-${entry.id}` ? 'کاپی شدہ' : 'کاپی'}</span>
                     </button>
                   </div>
                 </div>
-
-                {/* Commentary Body (Shown only when expanded; zero collapsed snippet) */}
-                {isExpanded && (
-                  <div className="pr-2 sm:pr-4">
-                    {renderEditorialCommentary(entry, false)}
-                  </div>
-                )}
+                {isExpanded && <div className="pr-2 sm:pr-4">{renderEditorialCommentary(entry, false)}</div>}
               </div>
             );
           })}
+          {currentAyah.ayah_number >= 1 && (
+            <div className="pb-3 border-b border-slate-200/60 dark:border-white/5 space-y-2">
+              <div
+                onClick={() => setIsIrabExpanded(prev => !prev)}
+                className="flex items-center justify-between cursor-pointer py-2 px-2.5 rounded-xl hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-colors select-none"
+              >
+                <div className="flex items-center gap-2.5">
+                  <div className="w-6 h-6 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                    {isIrabExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                  </div>
+                  <GraduationCap className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                  <span className="font-bold text-base text-slate-900 dark:text-white font-ibm">
+                    اعراب و لغاتِ قرآن — پروفیسر حافظ احمد یارؒ
+                  </span>
+                </div>
+              </div>
+              {isIrabExpanded && (
+                <div className="pr-2 sm:pr-4 pt-1">
+                  <UrduIrabViewer surahId={currentAyah.surah_id} ayahNumber={currentAyah.ayah_number} />
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>

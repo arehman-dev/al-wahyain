@@ -3,7 +3,6 @@ import {
   executeLexicalSearch,
   getAutocompleteSuggestions
 } from '../lexicalSearch.mjs';
-import { buildAyahDependencyTree } from '../corpusTreebank.mjs';
 import { errorResponse, extractSnippet, jsonResponse } from '../httpUtils.mjs';
 
 const GLOSS_COLUMN_ALLOWLIST = new Set(['translation_ur', 'translation_en']);
@@ -235,7 +234,7 @@ function handleTafsirSearch(req, res, parsedUrl, corpusDb) {
 }
 
 /**
- * Handle root explorer, corpus treebank, lexical search, autocomplete/suggest, and FTS5 search.
+ * Handle root explorer, lexical search, autocomplete/suggest, and FTS5 search.
  * Returns `true` if the request was handled.
  */
 export function handleMorphologySearchRoutes(req, res, { rawPathname, parsedUrl, corpusDb }) {
@@ -286,23 +285,6 @@ export function handleMorphologySearchRoutes(req, res, { rawPathname, parsedUrl,
 
     const enrichedRoot = enrichRootWithAttestedGlosses(corpusDb, rootRow, rootQuery, verses.length);
     jsonResponse(res, { root: enrichedRoot, verses }, 200, req);
-    return true;
-  }
-
-  const treebankMatch = rawPathname.match(/^\/api\/treebank\/(\d+)\/(\d+)$/);
-  if (treebankMatch) {
-    const surahId = parseInt(treebankMatch[1], 10);
-    const ayahNumber = parseInt(treebankMatch[2], 10);
-    const words = corpusDb
-      .prepare(`
-        SELECT surah_id, ayah_number, position, text_uthmani, root, lemma, pos_tag, grammar_details, translation_ur, translation_en
-        FROM words
-        WHERE surah_id = ? AND ayah_number = ?
-        ORDER BY position ASC
-      `)
-      .all(surahId, ayahNumber);
-    const tree = buildAyahDependencyTree(words, { db: corpusDb, surahId, ayahNumber });
-    jsonResponse(res, { surah_id: surahId, ayah_number: ayahNumber, ...tree }, 200, req);
     return true;
   }
 

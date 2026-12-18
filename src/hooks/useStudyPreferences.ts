@@ -24,8 +24,14 @@ function parseInitialMode(): AppMode {
   const saved = localStorage.getItem('qs_active_mode');
   if (saved === 'mushaf' || saved === 'quran') return 'quran';
   if (saved === 'translation') return 'translation';
-  if (saved === 'morphology' || saved === 'sarf') return 'sarf';
-  if (saved === 'tafsir' || saved === 'tafseer') return 'tafseer';
+  if (saved === 'morphology' || saved === 'sarf') {
+    localStorage.setItem('qs_active_mode', 'tafsir');
+    return 'tafsir';
+  }
+  if (saved === 'tafsir' || saved === 'tafseer') {
+    if (saved === 'tafseer') localStorage.setItem('qs_active_mode', 'tafsir');
+    return 'tafsir';
+  }
   return 'quran';
 }
 
@@ -166,18 +172,14 @@ export function useStudyPreferences() {
     localStorage.setItem('qs_font_size', String(fontSize));
   }, [currentSurahId, currentAyahNumber, activeMode, showTajweed, showWordByWord, fontSize]);
 
-  const isQuranOrSarf =
-    activeMode === 'quran' ||
-    activeMode === 'mushaf' ||
-    activeMode === 'sarf' ||
-    activeMode === 'morphology';
+  const isMushafMode = activeMode === 'quran' || activeMode === 'mushaf';
 
-  // In Quran and Sarf mode, ensure verse 0 (Surah intro) is never selected
+  // In Mushaf mode, ensure verse 0 (Surah intro) is never selected
   useEffect(() => {
-    if (isQuranOrSarf && currentAyahNumber === 0) {
+    if (isMushafMode && currentAyahNumber === 0) {
       setCurrentAyahNumber(1);
     }
-  }, [isQuranOrSarf, currentAyahNumber]);
+  }, [isMushafMode, currentAyahNumber]);
 
   const setFontSize = useCallback((size: number) => {
     setFontSizeState(size);
@@ -267,7 +269,7 @@ export function useStudyPreferences() {
     activeMode,
     setActiveMode,
     scriptMode,
-    isQuranOrSarf,
+    isMushafMode,
     showTajweed,
     setShowTajweed,
     showWordByWord,

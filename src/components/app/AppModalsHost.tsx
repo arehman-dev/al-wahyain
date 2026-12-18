@@ -196,11 +196,7 @@ export const AppModalsHost: React.FC<AppModalsHostProps> = ({
         tafasir={quran.tafasir}
         onClose={() => dialogs.setQuickPeekAyah(null)}
         onOpenFullTafsir={() => {
-          if (dialogs.quickPeekAyah) onOpenAyahInMode(dialogs.quickPeekAyah.ayah_number, 'tafseer');
-          dialogs.setQuickPeekAyah(null);
-        }}
-        onOpenFullMorphology={() => {
-          if (dialogs.quickPeekAyah) onOpenAyahInMode(dialogs.quickPeekAyah.ayah_number, 'sarf');
+          if (dialogs.quickPeekAyah) onOpenAyahInMode(dialogs.quickPeekAyah.ayah_number, 'tafsir');
           dialogs.setQuickPeekAyah(null);
         }}
       />

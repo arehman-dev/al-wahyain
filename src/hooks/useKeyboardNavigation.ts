@@ -175,8 +175,7 @@ export function useKeyboardNavigation({
       const modeMap: [string, AppMode][] = [
         ['mode_mushaf', 'quran'],
         ['mode_translation', 'translation'],
-        ['mode_sarf', 'sarf'],
-        ['mode_tafsir', 'tafseer']
+        ['mode_tafsir', 'tafsir']
       ];
       for (const [shortcutId, targetMode] of modeMap) {
         if (eventMatchesShortcut(e, getEffectiveShortcut(shortcutId, customShortcuts, navArrowMode))) {

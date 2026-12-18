@@ -8,7 +8,6 @@ import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 
 import { verifySacredTextIntegrity, verifyQuote } from '../server/sacredTextVerifier.mjs';
-import { generateSarfParadigms } from '../server/corpusTreebank.mjs';
 import { normalizeArabic } from '../server/arabicNormalizer.mjs';
 import { parseMorphologyCorpus } from '../scripts/rebuild_sacred_integrity.mjs';
 import { rebuildFts5 } from '../scripts/setup_fts5.mjs';
@@ -550,6 +549,16 @@ test('Gate G1: Governance files exist, no long script string literals, and DB pr
           provRows.length >= 15,
           `Expected >= 15 corpus_provenance rows, got ${provRows.length}`
         );
+        const unpinnedCount = db
+          .prepare(
+            'SELECT COUNT(*) AS c FROM corpus_provenance WHERE raw_path IS NULL OR raw_sha256 IS NULL'
+          )
+          .get().c;
+        assert.equal(
+          unpinnedCount,
+          0,
+          `corpus_provenance must have 0 NULL raw_path or raw_sha256 rows, got ${unpinnedCount}`
+        );
         for (const row of provRows) {
           assert.ok(String(row.edition_id || '').trim().length > 0, 'Empty edition_id');
           assert.ok(String(row.source_url || '').trim().length > 0, `Empty source_url for ${row.edition_id}`);
@@ -565,7 +574,10 @@ test('Gate G1: Governance files exist, no long script string literals, and DB pr
 
 test('Gate G2: Raw SHA-256 Fixity matches manifests/raw.sha256', () => {
   const entries = parseManifestEntries(MANIFEST_PATH);
-  assert.equal(entries.length, 6, 'manifests/raw.sha256 must list all 6 pinned raw files');
+  assert.ok(
+    entries.length >= 20,
+    `manifests/raw.sha256 must list >= 20 pinned raw files, got ${entries.length}`
+  );
 
   assert.ok(
     fs.existsSync(TANZIL_METADATA_PATH),
@@ -587,9 +599,10 @@ test('Gate G2: Raw SHA-256 Fixity matches manifests/raw.sha256', () => {
     if (HAS_LOCAL_CORPUS_DB) {
       assert.ok(fs.existsSync(absPath), `Raw file missing locally: ${entry.relPath}`);
     } else if (!fs.existsSync(absPath)) {
-      // Gitignored raw/translations/* are absent in GitHub Actions CI
+      // Gitignored raw/translations/* and raw/local-snapshots/* are absent in GitHub Actions CI
       assert.ok(
-        entry.relPath.startsWith('raw/translations/'),
+        entry.relPath.startsWith('raw/translations/') ||
+          entry.relPath.startsWith('raw/local-snapshots/'),
         `Non-gitignored manifest file missing in CI: ${entry.relPath}`
       );
       continue;
@@ -955,29 +968,21 @@ test('Gate G4: Completeness & Translation Integrity', async (t) => {
   });
 });
 
-test('Gate G6: Hygiene, Morphology, User-DB Separation & Sarf Paradigms', async (t) => {
-  await t.test('Sarf Paradigm Table Tests for كتب and حمر', () => {
-    const kataba = generateSarfParadigms('كتب');
-    assert.equal(kataba.length, 10);
-    assert.deepEqual(
-      kataba.map((f) => f.form),
-      ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']
-    );
-    for (const form of kataba) {
-      assert.equal(form.isGenerated, true, `Form ${form.form} must have isGenerated: true`);
+test('Gate G6: Hygiene, Morphology, User-DB Separation & Stripped Sarf Guard', async (t) => {
+  await t.test('Sarf/Treebank modules are cleanly stripped pre-v1.3', () => {
+    const strippedPaths = [
+      'server/corpusTreebank.mjs',
+      'src/components/MorphologyView.tsx',
+      'src/components/MorphologyDependencyTree.tsx',
+      'src/components/MorphologyGraph.tsx'
+    ];
+    for (const relPath of strippedPaths) {
+      assert.equal(
+        fs.existsSync(path.join(ROOT_DIR, relPath)),
+        false,
+        `Stripped Sarf/Treebank file must NOT exist: ${relPath}`
+      );
     }
-    assert.equal(kataba[0].ism_maful, 'مَكْتُوب');
-    assert.notEqual(kataba[0].ism_maful, 'مَكْتُبود');
-    assert.equal(kataba[7].madi, 'اكْتَتَبَ');
-    assert.notEqual(kataba[7].madi, 'افْكْتَبَ');
-
-    const hamara = generateSarfParadigms('حمر');
-    assert.equal(hamara.length, 10);
-    for (const form of hamara) {
-      assert.equal(form.isGenerated, true, `Form ${form.form} must have isGenerated: true`);
-    }
-    assert.equal(hamara[8].form, 'IX');
-    assert.equal(hamara[8].masdar, 'احْمِرَار');
   });
 
   await t.test(

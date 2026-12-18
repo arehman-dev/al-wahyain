@@ -2,7 +2,7 @@
 
 **Al-Wahyain (`GPL-3.0-or-later`)** is an offline-first Quranic study, morphology, and comparative commentary workstation. While the application source code is licensed under the **GNU General Public License v3.0 or later** (see [`LICENSE`](./LICENSE)), each scholarly text, morphological dataset, font family, translation, and commentary governed or consumed by Al-Wahyain retains its own upstream provenance, copyright, and redistribution terms.
 
-Per **Rule Zero (*"Preserve, don't improve"*)**, sacred and upstream scholarly texts are stored with explicit provenance metadata (`SOURCES.yaml`, `manifests/raw.sha256`, and the `corpus_provenance` SQLite table) and separated cleanly by license tier so public open-source distributions never bundle unredistributable works.
+Per **Rule Zero (*"Preserve, don't improve"*)**, sacred and upstream scholarly texts are stored with explicit provenance metadata (`SOURCES.yaml`, `manifests/raw.sha256` covering `100%` of `corpus_provenance` via upstream L1 files and deterministic snapshots from `scripts/snapshot_local_raw_sources.mjs`, and the `corpus_provenance` SQLite table) and separated cleanly by license tier so public open-source distributions never bundle unredistributable works.
 
 ---
 
@@ -55,8 +55,7 @@ Please check updates at: https://tanzil.net/updates/
 - **License**: **GNU General Public License v3.0 (`GPL-3.0`)**.
 - **Architectural Separation & Integrity**:
   - Al-Wahyain is licensed under `GPL-3.0-or-later` specifically to maintain full license compatibility with the University of Leeds Quranic Arabic Corpus.
-  - Verbatim sub-word morpheme rows (`PREFIX`, `STEM`, `SUFFIX`, Buckwalter features, roots, lemmas, and `STEM`-level POS tags across all `77,429` Quranic words) are stored in dedicated morphology structures (`word_morphemes` and morphology columns on `words`) without mutating the canonical Quranic Arabic script.
-  - Note: The application's interactive SVG dependency arcs (`server/corpusTreebank.mjs`) and 10 tri-literal *Sarf* verb conjugation templates (`Forms I–X`) are **rule-based heuristic visualizations** computed by Al-Wahyain alongside the verbatim University of Leeds `v0.4` morphological tags; they are not claimed to be manual syntactic annotations from Leeds.
+  - Verbatim sub-word morpheme rows (`PREFIX`, `STEM`, `SUFFIX`, Buckwalter features, roots, lemmas, and `STEM`-level POS tags across all `77,429` Quranic words / `128,219` `word_morphemes`) are stored in dedicated morphology structures (`word_morphemes` and morphology columns on `words`) without mutating the canonical Quranic Arabic script, powering hover word breakdown, lexical `root:`/`lem:`/`pos:` search, and the Root Concordance Explorer *(while dedicated Sarf paradigm tables are deferred to a future release)*.
 
 ---
 
@@ -86,7 +85,7 @@ Word-by-Word Interlinear Glosses (`154,858` authentic word glosses across `77,42
 
 ## 6. Local-Only / Not Redistributed in Public Releases (`Tier D`)
 
-The following contemporary translations, commentaries (*Tafasir*), grammatical treatises, and audio recitations may exist inside a developer's or researcher's **private local workspace** (`data/quran_study.db`, `raw/translations/`, `data/audio/`) for personal offline study. Because they remain under modern copyright or estate/publisher stewardship, **they are classified as `Tier D` (Local Personal / Research Copies) and are NOT redistributed in public Git repositories (`raw/translations/` and `data/*.db*` are `.gitignore`d) or in public binary releases without explicit written rights-holder permission or official runtime API fetching**:
+The following contemporary translations, commentaries (*Tafasir*), grammatical treatises, and audio recitations may exist inside a developer's or researcher's **private local workspace** (`data/quran_study.db`, `raw/translations/`, `raw/local-snapshots/`, `data/audio/`) for personal offline study. Because they remain under modern copyright or estate/publisher stewardship, **they are classified as `Tier D` (Local Personal / Research Copies) and are NOT redistributed in public Git repositories (`raw/translations/`, `raw/local-snapshots/`, and `data/*.db*` are `.gitignore`d) or in public binary releases without explicit written rights-holder permission or official runtime API fetching**:
 
 ### 6.1 Contemporary Translations (`Tier D` — Local-Only unless fetched from official API by end user)
 - **Mufti Muhammad Taqi Usmani (Urdu — *Aasan Tarjuma-e-Quran*)** (`taqi_usmani`) — © Author / Maktaba Ma'ariful Quran, Karachi.

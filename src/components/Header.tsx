@@ -1,7 +1,6 @@
 import React from 'react';
 import { 
   BookOpen, 
-  Sparkles, 
   Library, 
   Moon, 
   Sun, 
@@ -154,7 +153,7 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* ======================================================== */}
-        {/* CENTER (Screen-Centered): 4 Primary Study Modes          */}
+        {/* CENTER (Screen-Centered): 3 Primary Study Modes          */}
         {/* ======================================================== */}
         <nav 
           dir="rtl"
@@ -189,25 +188,11 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
 
           <button
-            onClick={() => onChangeMode('sarf')}
-            title="Grammar & Morphology Mode [3]"
-            aria-label="Morphology Mode"
-            className={`flex items-center gap-1 px-2.5 h-[22px] rounded text-xs transition-colors cursor-pointer border ${
-              activeMode === 'sarf' || activeMode === 'morphology'
-                ? 'bg-white dark:bg-slate-900 text-[#0e7490] dark:text-[#2ca4ab] font-bold border-[#2ca4ab]/40 shadow-none'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 font-medium hover:bg-white/50 dark:hover:bg-slate-700/50 border-transparent'
-            }`}
-          >
-            <Sparkles className="w-3 h-3" strokeWidth={1.75} />
-            <span>صرف</span>
-          </button>
-
-          <button
-            onClick={() => onChangeMode('tafseer')}
-            title="Comparative Tafsir Mode [4]"
+            onClick={() => onChangeMode('tafsir')}
+            title="Comparative Tafsir Mode [3]"
             aria-label="Tafsir Mode"
             className={`flex items-center gap-1 px-2.5 h-[22px] rounded text-xs transition-colors cursor-pointer border ${
-              activeMode === 'tafseer' || activeMode === 'tafsir'
+              activeMode === 'tafsir'
                 ? 'bg-white dark:bg-slate-900 text-[#0e7490] dark:text-[#2ca4ab] font-bold border-[#2ca4ab]/40 shadow-none'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 font-medium hover:bg-white/50 dark:hover:bg-slate-700/50 border-transparent'
             }`}

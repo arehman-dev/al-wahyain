@@ -4,7 +4,6 @@ import {
   X, 
   BookOpen, 
   Languages, 
-  Sparkles, 
   Library, 
   CornerDownLeft, 
   ArrowRight, 
@@ -239,18 +238,11 @@ export const OmnibarModal: React.FC<OmnibarModalProps> = ({
       action: () => onChangeMode && onChangeMode('translation')
     },
     {
-      keywords: ['sarf', 'nahw', 'صرف', 'نحو', 'لغت', 'گرامر', '3'],
-      title: 'صرف، نحو و لغت موڈ (3)',
-      subtitle: 'کلمات کی گرامر، صیغہ، مادہ اور ترکیبی درخت',
-      icon: <Sparkles className="w-4 h-4 text-[#2ca4ab]" />,
-      action: () => onChangeMode && onChangeMode('sarf')
-    },
-    {
-      keywords: ['tafsir', 'tafseer', 'تفسیر', 'تفاسیر', '4'],
-      title: 'تقابلی تفاسیر موڈ (4)',
+      keywords: ['tafsir', 'tafseer', 'تفسیر', 'تفاسیر', '3'],
+      title: 'تقابلی تفاسیر موڈ (3)',
       subtitle: 'بیان القرآن، تفہیم، معارف القرآن، ابن کثیر، السعدی، تیسیر القرآن',
       icon: <Library className="w-4 h-4 text-[#2ca4ab]" />,
-      action: () => onChangeMode && onChangeMode('tafseer')
+      action: () => onChangeMode && onChangeMode('tafsir')
     },
     {
       keywords: ['zen', 'focus', 'زین', 'فوکس'],
@@ -365,7 +357,7 @@ export const OmnibarModal: React.FC<OmnibarModalProps> = ({
       badge: 'تفسیر',
       execute: () => {
         onSelectSurahAyah(tr.surah_id, tr.ayah_from);
-        if (onChangeMode) onChangeMode('tafseer');
+        if (onChangeMode) onChangeMode('tafsir');
         onClose();
       }
     });

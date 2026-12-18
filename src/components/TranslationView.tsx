@@ -1,8 +1,10 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { GraduationCap } from 'lucide-react';
 import { Ayah, Surah, ScriptMode, WbwLanguage } from '../types/quran';
 import { toArabicDigits } from '../utils/juzMapping';
 import { RUKU_END_AYAHS, QUARTER_AYAHS, SAJDAH_AYAHS } from '../utils/mushafLayout';
 import { InteractiveWord } from './WordTooltip';
+import { UrduIrabViewer } from './UrduIrabViewer';
 import { loadQcfPageFont, getQcfFontFamily } from '../utils/qcfFontLoader';
 import { sanitizeHtml } from '../utils/sanitizeHtml';
 
@@ -17,7 +19,6 @@ interface TranslationViewProps {
   secondaryTranslationAuthor?: string | null;
   wbwLanguage?: WbwLanguage;
   onSelectAyah: (num: number) => void;
-  onOpenMorphology?: (ayahNumber: number) => void;
   onOpenTafsir?: (ayahNumber: number) => void;
   isPlaying: boolean;
   activePlayingAyah: number | null;
@@ -48,12 +49,14 @@ export const TranslationView: React.FC<TranslationViewProps> = ({
 }) => {
   const isInitialOrSurahChange = useRef(true);
   const prevSurahIdRef = useRef<number | undefined>(currentSurah?.id);
+  const [expandedIrabAyahs, setExpandedIrabAyahs] = useState<Record<number, boolean>>({});
 
   // Auto smooth-scroll to active Ayah section on verse selection or initial load
   useEffect(() => {
     if (prevSurahIdRef.current !== currentSurah?.id) {
       prevSurahIdRef.current = currentSurah?.id;
       isInitialOrSurahChange.current = true;
+      setExpandedIrabAyahs({});
     }
 
     const timer = setTimeout(() => {
@@ -143,6 +146,25 @@ export const TranslationView: React.FC<TranslationViewProps> = ({
                     </span>
                   )}
                 </div>
+
+                {ayah.ayah_number >= 1 && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onSelectAyah(ayah.ayah_number);
+                      setExpandedIrabAyahs(prev => ({ ...prev, [ayah.ayah_number]: !prev[ayah.ayah_number] }));
+                    }}
+                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-colors cursor-pointer shrink-0 ${
+                      expandedIrabAyahs[ayah.ayah_number]
+                        ? 'border-amber-500/60 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                        : 'border-slate-200/80 dark:border-slate-700/80 text-slate-600 dark:text-slate-400 hover:border-[#2ca4ab]/60 hover:text-[#0e7490] dark:hover:text-[#2ca4ab]'
+                    }`}
+                  >
+                    <GraduationCap className="w-3.5 h-3.5" />
+                    <span>اعراب و لغات</span>
+                  </button>
+                )}
               </div>
 
               {/* ======================================================== */}
@@ -312,6 +334,12 @@ export const TranslationView: React.FC<TranslationViewProps> = ({
                   <span className="text-[11px] text-slate-400 dark:text-slate-500 font-ibm mt-1 block">
                     — {secondaryTr.author_name}
                   </span>
+                </div>
+              )}
+
+              {ayah.ayah_number >= 1 && expandedIrabAyahs[ayah.ayah_number] && (
+                <div className="mt-4" onClick={(e) => e.stopPropagation()}>
+                  <UrduIrabViewer surahId={ayah.surah_id} ayahNumber={ayah.ayah_number} />
                 </div>
               )}
             </article>

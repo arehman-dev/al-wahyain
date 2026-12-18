@@ -157,7 +157,10 @@ export function verifySacredTextIntegrity(db, options = {}) {
 
       const normRelPath = entry.relPath.replace(/\\/g, '/');
       if (!fs.existsSync(targetPath)) {
-        if (normRelPath.startsWith('raw/translations/')) {
+        if (
+          normRelPath.startsWith('raw/translations/') ||
+          normRelPath.startsWith('raw/local-snapshots/')
+        ) {
           continue;
         }
         errors.push(`Missing raw corpus file listed in manifest: ${entry.relPath}`);

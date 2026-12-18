@@ -221,8 +221,8 @@ const ABOUT_PILLARS: { icon: React.ReactNode; title: string; body: React.ReactNo
   },
   {
     icon: <Sparkles className="w-4 h-4" />,
-    title: '3. Computational Morphology & Root Indexing',
-    body: 'Comprehensive lemma, root, and grammatical decomposition across 77,429 tokens with instant cross-corpus root concordance, verbal form extraction, and dependency tree visualizations.'
+    title: "3. Lexical Concordance & Urdu I'rab Indexing",
+    body: "Comprehensive lemma, root, and grammatical indexing across 77,429 tokens with instant cross-corpus root concordance and Prof. Hafiz Ahmed Yar's Urdu I'rab analysis."
   },
   {
     icon: <Library className="w-4 h-4" />,
@@ -254,10 +254,10 @@ export const SidebarAboutSourcesTab: React.FC<SidebarAboutSourcesTabProps> = ({
             </span>
           </div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
-            Al-Wahyain — High-Performance Quranic Morphology, Syntax &amp; Comparative Tafsir Station
+            Al-Wahyain — High-Performance Quranic Study, Lexical Concordance &amp; Comparative Tafsir Station
           </h1>
           <p className="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed font-sans">
-            Al-Wahyain is a local-first, high-performance research workstation engineered for rigorous Quranic scholarship. It unifies official Medina Mushaf typography, fine-grained morphological and syntactic treebanks, and comparative study across six classical and contemporary commentaries—backed by local SQLite storage with zero external telemetry, plus optional on-demand CDN caching for QCF V2/V4 fonts and Alafasy MP3 recitations when online.
+            Al-Wahyain is a local-first, high-performance research workstation engineered for rigorous Quranic scholarship. It unifies official Medina Mushaf typography, word-by-word lexical concordance, Prof. Hafiz Ahmed Yar&apos;s Urdu I&apos;rab analysis, and comparative study across six classical and contemporary commentaries—backed by local SQLite storage with zero external telemetry, plus optional on-demand CDN caching for QCF V2/V4 fonts and Alafasy MP3 recitations when online.
           </p>
         </div>
 

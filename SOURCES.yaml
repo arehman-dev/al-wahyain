@@ -46,8 +46,8 @@ sources:
     retrieval_date: "2026-12-16"
     license: "Quran.Foundation API Terms of Service"
     redistributable: true
-    raw_path: null
-    sha256: null
+    raw_path: "raw/local-snapshots/quran-indopak-15line-v4.jsonl"
+    sha256: "4004c8e65338ea9bc0b7c4f3ed84c8b31020e3aad5589191b6b0f613df930353"
     record_count: 6236
     db_target: "ayahs.text_indopak"
 
@@ -108,8 +108,8 @@ sources:
     retrieval_date: "2026-12-16"
     license: "Copyright Idara Tarjuman-ul-Quran via Quran.Foundation API (non-commercial educational use)"
     redistributable: false
-    raw_path: null
-    sha256: null
+    raw_path: "raw/local-snapshots/trans-ur-maududi.jsonl"
+    sha256: "a8a976b700efee0848ed719103550b22be51b6c9b9d510ebdbbb9b89f9d3a435"
     record_count: 6236
     db_target: "translations (author_id='maududi')"
 
@@ -122,8 +122,8 @@ sources:
     retrieval_date: "2026-12-16"
     license: "Public Domain (Author d. 1941) / King Fahd Complex Edition via Quran.Foundation API"
     redistributable: true
-    raw_path: null
-    sha256: null
+    raw_path: "raw/local-snapshots/trans-ur-junagarhi.jsonl"
+    sha256: "d5a66aa0ffc4033685de49b05013fcc43d3c0ece892f11123677d98e9ffaeeb4"
     record_count: 6236
     db_target: "translations (author_id='junagarhi')"
 
@@ -136,8 +136,8 @@ sources:
     retrieval_date: "2026-12-16"
     license: "Public Domain (Author d. 1920) via Quran.Foundation API"
     redistributable: true
-    raw_path: null
-    sha256: null
+    raw_path: "raw/local-snapshots/trans-ur-mahmud-hasan.jsonl"
+    sha256: "a09782f6aec46f729cfab38d8a376d69aba67803e2aa27a3b523d08f5506a69c"
     record_count: 6236
     db_target: "translations (author_id='mahmud_hasan')"
 
@@ -150,8 +150,8 @@ sources:
     retrieval_date: "2026-12-16"
     license: "Anjuman Khuddam-ul-Quran Lahore via Quran.Foundation API (educational/da'wah distribution)"
     redistributable: false
-    raw_path: null
-    sha256: null
+    raw_path: "raw/local-snapshots/trans-ur-israr-ahmad.jsonl"
+    sha256: "c0fd247df14c568181c917e9e609d5ff8a3ac7e4c28d12fdac6e7c7e0fcb4bf9"
     record_count: 6236
     db_target: "translations (author_id='israr_ahmad')"
 
@@ -164,8 +164,8 @@ sources:
     retrieval_date: "2026-12-16"
     license: "Non-commercial free distribution permitted verbatim via Quran.Foundation API"
     redistributable: false
-    raw_path: null
-    sha256: null
+    raw_path: "raw/local-snapshots/trans-en-sahih-intl.jsonl"
+    sha256: "8481124b820095db24d8a7399cb76f25d49265f508378b1cb7ab50f22b26ecf2"
     record_count: 6236
     db_target: "translations (author_id='sahih_intl')"
 
@@ -178,8 +178,8 @@ sources:
     retrieval_date: "2026-12-16"
     license: "All Rights Reserved by Author/Maktaba Ma'ariful Quran via Quran.Foundation API"
     redistributable: false
-    raw_path: null
-    sha256: null
+    raw_path: "raw/local-snapshots/trans-en-taqi-usmani.jsonl"
+    sha256: "dde84935d5f8d44c03867a68c0421636de7231adce1551834f90b1afd7272b60"
     record_count: 6236
     db_target: "translations (author_id='taqi_usmani_en')"
 
@@ -192,8 +192,8 @@ sources:
     retrieval_date: "2026-12-16"
     license: "Copyright Oxford University Press (2004) via Quran.Foundation API"
     redistributable: false
-    raw_path: null
-    sha256: null
+    raw_path: "raw/local-snapshots/trans-en-abdel-haleem.jsonl"
+    sha256: "0fe66895a180fe8f23616c9342b50373ead3f50e896a090ee42182b59e7a8279"
     record_count: 6236
     db_target: "translations (author_id='abdel_haleem')"
 
@@ -209,8 +209,8 @@ sources:
     retrieval_date: "2026-12-16"
     license: "Copyright Idara Tarjuman-ul-Quran (personal/non-commercial study only)"
     redistributable: false
-    raw_path: null
-    sha256: null
+    raw_path: "raw/local-snapshots/tafsir-ur-tafheem.jsonl"
+    sha256: "fadb87af536b572f16537d8e8d21cca10c5971e33465e646dbef5293429b0521"
     record_count: 6350
     db_target: "tafasir (tafsir_slug='tafheem')"
 
@@ -223,8 +223,8 @@ sources:
     retrieval_date: "2026-12-16"
     license: "Copyright Maktaba Ma'ariful Quran Karachi (personal/non-commercial study only)"
     redistributable: false
-    raw_path: null
-    sha256: null
+    raw_path: "raw/local-snapshots/tafsir-ur-maarif.jsonl"
+    sha256: "8ebbee07799deabad9d708c9211bb7686676cadca64ce2c6633471bcf473a494"
     record_count: 6236
     db_target: "tafasir (tafsir_slug='maarif')"
 
@@ -237,8 +237,8 @@ sources:
     retrieval_date: "2026-12-16"
     license: "Classical Arabic Public Domain; Urdu translation copyright Darussalam (personal/non-commercial study only)"
     redistributable: false
-    raw_path: null
-    sha256: null
+    raw_path: "raw/local-snapshots/tafsir-ur-ibn-kathir.jsonl"
+    sha256: "ec5e02ce115930d3514e7ad661034dcf5a5700048476d80afe8a0ce2a46f8685"
     record_count: 6236
     db_target: "tafasir (tafsir_slug='ibn_kathir')"
 
@@ -251,8 +251,8 @@ sources:
     retrieval_date: "2026-12-16"
     license: "Markazi Anjuman Khuddam-ul-Quran Lahore (non-commercial da'wah/study only)"
     redistributable: false
-    raw_path: null
-    sha256: null
+    raw_path: "raw/local-snapshots/tafsir-ur-bayan-ul-quran.jsonl"
+    sha256: "db578114768e76121e5d36adb1ea05c3d2888a1347c722b985ea8a59ac24befd"
     record_count: 6329
     db_target: "tafasir (tafsir_slug='bayan_ul_quran')"
 
@@ -265,8 +265,8 @@ sources:
     retrieval_date: "2026-12-16"
     license: "Maktaba al-Salam Lahore (personal/non-commercial study only)"
     redistributable: false
-    raw_path: null
-    sha256: null
+    raw_path: "raw/local-snapshots/tafsir-ur-tayseer.jsonl"
+    sha256: "dccdf40c01625e7f69c76d29677b9266d91b466ecc7543312e517ba84ebd03bd"
     record_count: 6236
     db_target: "tafasir (tafsir_slug='tayseer')"
 
@@ -279,8 +279,8 @@ sources:
     retrieval_date: "2026-12-16"
     license: "Darussalam Urdu Edition (personal/non-commercial study only)"
     redistributable: false
-    raw_path: null
-    sha256: null
+    raw_path: "raw/local-snapshots/tafsir-ur-saadi.jsonl"
+    sha256: "7570b7911384fc069f2255d5cec83e3daf1ec6a278f03bec64ee54743343e83f"
     record_count: 6236
     db_target: "tafasir (tafsir_slug='saadi')"
 
@@ -296,8 +296,8 @@ sources:
     retrieval_date: "2026-12-16"
     license: "Markazi Anjuman Khuddam-ul-Quran / Tanzeem Digital Library (non-commercial study only)"
     redistributable: false
-    raw_path: null
-    sha256: null
+    raw_path: "raw/local-snapshots/irab-ur-ahmed-yar.jsonl"
+    sha256: "e4d863081abe748d0af48994e682a97855500a7e520120d8d37f7861d8349ea4"
     record_count: 340
     db_target: "urdu_irab_ahmedyar"
 

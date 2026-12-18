@@ -6,7 +6,6 @@ import { StudyAnnotationsState } from '../../hooks/useStudyAnnotations';
 import { StudyDialogsState } from '../../hooks/useStudyDialogs';
 import { MushafView } from '../MushafView';
 import { TranslationView } from '../TranslationView';
-import { MorphologyView } from '../MorphologyView';
 import { TafsirView } from '../TafsirView';
 import { SurahIntroView } from '../SurahIntroView';
 
@@ -31,7 +30,7 @@ export interface AppStudyViewsProps {
 
 /**
  * Main workspace study surface switching between Surah Intro, Mushaf, Translation,
- * Morphology, and Comparative Tafsir views with loading and empty-surah states.
+ * and Comparative Tafsir views with loading and empty-surah states.
  */
 export const AppStudyViews: React.FC<AppStudyViewsProps> = ({
   prefs,
@@ -41,7 +40,7 @@ export const AppStudyViews: React.FC<AppStudyViewsProps> = ({
   onPlayAyah,
   onOpenAyahInMode
 }) => {
-  const { activeMode, currentAyahNumber, isQuranOrSarf } = prefs;
+  const { activeMode, currentAyahNumber, isMushafMode } = prefs;
   const { ayahs, currentSurah, currentAyah } = quran;
 
   return (
@@ -85,7 +84,7 @@ export const AppStudyViews: React.FC<AppStudyViewsProps> = ({
             ))}
           </div>
         </div>
-      ) : currentAyahNumber === 0 && currentSurah && !isQuranOrSarf ? (
+      ) : currentAyahNumber === 0 && currentSurah && !isMushafMode ? (
         <SurahIntroView
           currentSurah={currentSurah}
           tafasir={quran.tafasir}
@@ -110,8 +109,7 @@ export const AppStudyViews: React.FC<AppStudyViewsProps> = ({
               scriptMode={prefs.scriptMode}
               showTajweed={prefs.showTajweed}
               onSelectAyah={quran.handleSelectAyah}
-              onOpenMorphology={num => onOpenAyahInMode(num, 'sarf')}
-              onOpenTafsir={num => onOpenAyahInMode(num, 'tafseer')}
+              onOpenTafsir={num => onOpenAyahInMode(num, 'tafsir')}
               isPlaying={dialogs.isPlaying}
               activePlayingAyah={dialogs.activePlayingAyah}
               activePlayingWordIndex={dialogs.activePlayingWordIndex}
@@ -138,8 +136,7 @@ export const AppStudyViews: React.FC<AppStudyViewsProps> = ({
               wbwLanguage={prefs.wbwLanguage}
               fontSize={prefs.fontSize}
               onSelectAyah={quran.handleSelectAyah}
-              onOpenMorphology={num => onOpenAyahInMode(num, 'sarf')}
-              onOpenTafsir={num => onOpenAyahInMode(num, 'tafseer')}
+              onOpenTafsir={num => onOpenAyahInMode(num, 'tafsir')}
               isPlaying={dialogs.isPlaying}
               activePlayingAyah={dialogs.activePlayingAyah}
               activePlayingWordIndex={dialogs.activePlayingWordIndex}
@@ -151,24 +148,7 @@ export const AppStudyViews: React.FC<AppStudyViewsProps> = ({
             />
           )}
 
-          {(activeMode === 'sarf' || activeMode === 'morphology') && currentAyah && (
-            <MorphologyView
-              currentAyah={currentAyah}
-              scriptMode={prefs.scriptMode}
-              showTajweed={prefs.showTajweed}
-              fontSize={prefs.fontSize}
-              onPrevAyah={quran.handlePrevAyah}
-              onNextAyah={quran.handleNextAyah}
-              onSelectWordRoot={dialogs.setSelectedRoot}
-              isPlaying={dialogs.isPlaying && dialogs.activePlayingAyah === currentAyah.ayah_number}
-              activePlayingWordIndex={dialogs.activePlayingWordIndex}
-              onPlayAyah={onPlayAyah}
-              onPauseAyah={dialogs.stopAudio}
-              onOpenTafsir={num => onOpenAyahInMode(num, 'tafseer')}
-            />
-          )}
-
-          {(activeMode === 'tafseer' || activeMode === 'tafsir') && currentAyah && (
+          {activeMode === 'tafsir' && currentAyah && (
             <TafsirView
               currentAyah={currentAyah}
               tafasir={quran.tafasir}

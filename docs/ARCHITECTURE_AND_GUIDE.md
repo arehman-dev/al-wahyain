@@ -9,13 +9,13 @@ This document is the authoritative technical reference for **Al-Wahyain**. Every
 ```text
 ┌────────────────────────────────────────────────────────────────────────────┐
 │                        FRONTEND (React 19 + TypeScript)                    │
-│  ┌──────────────┐  ┌──────────────────┐  ┌──────────────┐  ┌────────────┐  │
-│  │ 1. Mushaf    │  │ 2. Translation   │  │ 3. Sarf/Nahw │  │ 4. Tafseer │  │
-│  │ (QCF V2/V4   │  │ (Dual Transl. +  │  │ (Leeds v0.4  │  │ (Focus &   │  │
-│  │  604 Pages)  │  │  2 Authentic WBW)│  │  + Heuristics│  │  Stacked)  │  │
-│  └──────┬───────┘  └────────┬─────────┘  └──────┬───────┘  └─────┬──────┘  │
-│         └───────────────────┴─────────┬─────────┴────────────────┘         │
-│                                       ▼                                    │
+│  ┌─────────────────────────┐  ┌───────────────────────┐  ┌──────────────┐  │
+│  │ 1. Mushaf Mode          │  │ 2. Translation & WBW  │  │ 3. Tafseer & │  │
+│  │ (QCF V2/V4 604 Pages,   │  │ (9 Transl., 2 WBW +   │  │ Urdu I'rab   │  │
+│  │  Hover Morph & Roots)   │  │  Inline Ahmed Yar)    │  │ (6 + Panel)  │  │
+│  └───────────┬─────────────┘  └───────────┬───────────┘  └──────┬───────┘  │
+│              └────────────────────────────┼─────────────────────┘          │
+│                                           ▼                                │
 │             Dynamic QCF Font Loader (src/utils/qcfFontLoader.ts)           │
 │       Loads /fonts/qcf_v2/p{1..604}.woff2 & /api/fonts/qcf_v4/p{1..604}    │
 └───────────────────────────────────────┬────────────────────────────────────┘
@@ -34,10 +34,10 @@ This document is the authoritative technical reference for **Al-Wahyain**. Every
 │  │ L1: raw/ + manifests/ │  │ L2+L3: quran_study.db   │  │ L4: Writable │  │
 │  │ • raw/tanzil/...      │─▶│ ({ readOnly: true } +   │  │ user_study.db│  │
 │  │ • raw/leeds-corpus/.. │  │  attached ?mode=ro as   │  │ (corpus_db   │  │
-│  │ • SOURCES.yaml        │  │  corpus_db)             │  │  attached RO)│  │
-│  │ • manifests/raw.sha256│  │ • surahs (114)          │  │ • bookmarks  │  │
-│  └───────────────────────┘  │ • ayahs (6,236)         │  │ • notes      │  │
-│                             │ • words (77,429)        │  │ • highlights │  │
+│  │ • raw/local-snapshots/│  │  corpus_db)             │  │  attached RO)│  │
+│  │ • SOURCES.yaml        │  │ • surahs (114)          │  │ • bookmarks  │  │
+│  │ • manifests/raw.sha256│  │ • ayahs (6,236)         │  │ • notes      │  │
+│  └───────────────────────┘  │ • words (77,429)        │  │ • highlights │  │
 │                             │ • word_morphemes(128219)│  └──────────────┘  │
 │                             │ • translations (56,124) │                    │
 │                             │ • tafasir (37,623)      │                    │
@@ -68,7 +68,11 @@ Standard OpenType Arabic shaping cannot guarantee line-for-line glyph identity w
    - [`src/utils/mushafLayout.ts`](../src/utils/mushafLayout.ts) surfaces complete 114-Surah mappings (`RUKU_END_AYAHS`, `QUARTER_AYAHS`, `SAJDAH_AYAHS`, `SURAH_NAMES_AR`, `SURAH_AYAH_COUNTS`, `getManzilForSurah`), and [`src/utils/juzMapping.ts`](../src/utils/juzMapping.ts) derives `JUZ_START_PAGES` (`30` Juz page boundaries) verified against `ayahs.page_madani`.
 
 ### 2.3 Modular Frontend Structure
-- **Study Shell, Hooks & App Hosts**: [`src/App.tsx`](../src/App.tsx) composes focused state/navigation hooks under [`src/hooks/`](../src/hooks/) (`useStudyPreferences.ts`, `useQuranData.ts`, `useStudyAnnotations.ts`, `useStudyDialogs.ts`, `useKeyboardNavigation.ts`) and host components under [`src/components/app/`](../src/components/app/) (`AppStudyViews.tsx`, `AppModalsHost.tsx`) to coordinate the four study modes (`MushafView.tsx`, `TranslationView.tsx`, `MorphologyView.tsx`, `TafsirView.tsx`).
+- **Study Shell, Hooks & App Hosts**: [`src/App.tsx`](../src/App.tsx) composes focused state/navigation hooks under [`src/hooks/`](../src/hooks/) (`useStudyPreferences.ts`, `useQuranData.ts`, `useStudyAnnotations.ts`, `useStudyDialogs.ts`, `useKeyboardNavigation.ts`) and host components under [`src/components/app/`](../src/components/app/) (`AppStudyViews.tsx`, `AppModalsHost.tsx`) to coordinate the **3 Integrated Study Modes (`1`–`3` Hotkeys)**:
+  1. **Mushaf Mode** (`MushafView.tsx` — 604-page, 15-line Medina Mushaf, QCF V2 & V4 COLRv1 Tajweed, 556 Rukus / 240 Hizb quarters / 15 Sajdahs, word hover morphology & Root Explorer).
+  2. **Translation & Interlinear WBW Mode** (`TranslationView.tsx` — 9 translations, 2 authentic WBW glosses, inline toggleable **Prof. Hafiz Ahmed Yar Urdu *I'rab & Lughat*** per verse).
+  3. **Comparative Tafseer & Urdu *I'rab* Mode** (`TafsirView.tsx` — 6 complete Urdu Tafasir in Single-Author or Stacked Comparative mode + integrated **Prof. Hafiz Ahmed Yar Urdu *I'rab*** tab/panel, 3-color highlights, cross-reference pills).
+  *(Word-level University of Leeds `v0.4` morphology `77,429` words / `128,219` `word_morphemes` powers hover word breakdown, lexical `root:`/`lem:`/`pos:` search, and the Root Concordance Explorer; dedicated Sarf paradigm tables are deferred to a future release.)*
 - **Modular Settings & Provenance Sidebar**: [`src/components/SidebarDrawer.tsx`](../src/components/SidebarDrawer.tsx) composes focused tab panels under [`src/components/sidebar/`](../src/components/sidebar/) (`SidebarSettingsTab.tsx`, `SidebarDocsTab.tsx`, `SidebarVerificationTab.tsx`, `SidebarAboutSourcesTab.tsx`, `SidebarShortcutsTab.tsx`, `SidebarAudioOfflineTab.tsx`).
 
 ### 2.2 COLRv1 Theme-Aware Tajweed Palettes
@@ -138,7 +142,7 @@ Standard OpenType Arabic shaping cannot guarantee line-for-line glyph identity w
    - **`lexical_dictionary`**: `(id, token_clean, token_uthmani, root, lemma, occurrences_count)` — powers instant lexical autocomplete and dispersion statistics.
    - **`urdu_irab_ahmedyar` (`340` rows)**: `(id, surah_id, ayah_start, ayah_end, title_ur, url, content_html)` — Prof. Hafiz Ahmed Yar's Urdu *I'rab* & *Lughat* passages.
    - **`surah_introductions` (`114` rows)**: `(id, surah_id UNIQUE, title_ur, title_en, source_ur, source_en, short_text_ur, short_text_en, text_html_ur, text_html_en)`
-   - **`corpus_provenance`**: Stores machine-verifiable edition records (`edition_id`, `corpus_type`, `title`, `author`, `source_url`, `pinned_version`, `licence`, `redistributable`, `raw_path`, `raw_sha256`, `record_count`, `verified_at`) synchronized from [`SOURCES.yaml`](../SOURCES.yaml).
+   - **`corpus_provenance`**: Stores machine-verifiable edition records (`edition_id`, `corpus_type`, `title`, `author`, `source_url`, `pinned_version`, `licence`, `redistributable`, `raw_path`, `raw_sha256`, `record_count`, `verified_at`) synchronized with [`SOURCES.yaml`](../SOURCES.yaml) and [`manifests/raw.sha256`](../manifests/raw.sha256) at `100%` coverage (`0` unpinned `NULL` rows via [`scripts/snapshot_local_raw_sources.mjs`](../scripts/snapshot_local_raw_sources.mjs)).
 
 8. **FTS5 Full-Text Search Virtual Tables (`unicode61 remove_diacritics 2`)**:
    - **`ayahs_fts`**: `(surah_id UNINDEXED, ayah_number UNINDEXED, verse_key, text_uthmani, text_tanzil_uthmani, text_clean, text_indopak, translations_text, tokenize = 'unicode61 remove_diacritics 2')` — indexes Arabic verse scripts and aggregated verse translations with full Arabic diacritic folding.
@@ -179,8 +183,7 @@ HTTP composition lives in [`server/index.mjs`](../server/index.mjs), backed by [
 | Method & Endpoint | Description |
 | :--- | :--- |
 | `GET /api/roots/:root` | Returns root metadata from `roots` enriched with attested Word-by-Word glosses (`attested_meanings_ur`, `attested_meanings_en`, `meanings_source`) from `words`, plus matching verse occurrences (`qcf_v2_text`, `word_code_v2`, `page_madani`, `end_code_v2`). |
-| `GET /api/treebank/:surah/:ayah` | Returns verbatim sub-word morphemes (`word_morphemes`) alongside rule-based heuristic SVG dependency nodes/edges and generated tri-literal *Sarf* forms (`server/corpusTreebank.mjs`). |
-| `GET /api/search/lexical?q=...&strict=0\|1&limit=60&offset=0` *(aliased at `GET /api/lexical-search`)* | Precision Arabic lexical search (`server/lexicalSearch.mjs`) supporting `root:`, `lem:`, `NEAR(w1, w2, dist)`, exact phrases, wildcards (`?`, `*`), Boolean `OR`/`NOT`, and 114-Surah dispersion counts. |
+| `GET /api/search/lexical?q=...&strict=0\|1&limit=60&offset=0` *(aliased at `GET /api/lexical-search`)* | Precision Arabic lexical search (`server/lexicalSearch.mjs`) supporting `root:`, `lem:`, `pos:`, `NEAR(w1, w2, dist)`, exact phrases, wildcards (`?`, `*`), Boolean `OR`/`NOT`, and 114-Surah dispersion counts. |
 | `GET /api/search/autocomplete?q=...` *(aliased at `GET /api/search/suggest`)* | Returns `{ surahs, roots, words }` autocomplete suggestions from `lexical_dictionary` and `roots`. |
 | `GET /api/search/quran?q=...` | Diacritic-insensitive FTS5 search over `ayahs_fts` (Arabic scripts + translations) with `LIKE` fallback. |
 | `GET /api/search/tafsir?q=...` | Diacritic-insensitive FTS5 search over `tafasir_fts` with highlighted snippets and `LIKE` fallback. |
@@ -201,17 +204,18 @@ HTTP composition lives in [`server/index.mjs`](../server/index.mjs), backed by [
 
 ### 5.1 Adding a New Translation (`L1` -> `L2` -> `L3`)
 1. **Register Provenance First (`L1`)**:
-   - Place the verbatim upstream file in `raw/translations/` (gitignored if `Tier D`, or tracked if `Tier A` Public Domain / CC).
-   - Add an entry to [`SOURCES.yaml`](../SOURCES.yaml) with `edition_id`, `license`, `redistributable` (`true`/`false`), `sha256`, and `pinned_version`, and record its SHA-256 in [`manifests/raw.sha256`](../manifests/raw.sha256) if stored on disk.
+   - Place the verbatim upstream file in `raw/translations/` (gitignored if `Tier D`, or tracked if `Tier A` Public Domain / CC), or generate a deterministic JSONL snapshot in `raw/local-snapshots/` via `node scripts/snapshot_local_raw_sources.mjs`.
+   - Add an entry to [`SOURCES.yaml`](../SOURCES.yaml) with `edition_id`, `license`, `redistributable` (`true`/`false`), `sha256`, and `pinned_version`, and record its SHA-256 in [`manifests/raw.sha256`](../manifests/raw.sha256).
 2. **Insert 6,236 Deduplicated Rows (`L2`)**:
-   - Insert into `translations` (`surah_id`, `ayah_number`, `author_id`, `author_name`, `language`, `text`, `resource_id`) respecting `UNIQUE(surah_id, ayah_number, author_id)` and sync `corpus_provenance`.
+   - Insert into `translations` (`surah_id`, `ayah_number`, `author_id`, `author_name`, `language`, `text`, `resource_id`) respecting `UNIQUE(surah_id, ayah_number, author_id)` and sync `corpus_provenance` (`100%` `raw_path`/`raw_sha256` coverage via [`scripts/snapshot_local_raw_sources.mjs`](../scripts/snapshot_local_raw_sources.mjs)).
 3. **Rebuild FTS5 (`L3`) & Run Gates**:
    - Rebuild `ayahs_fts` (`node scripts/setup_fts5.mjs`) and run `npm test` to confirm Gates `G1–G6` pass.
 
 ### 5.2 Adding a New Commentary (*Tafsir*)
 1. Add provenance metadata to [`SOURCES.yaml`](../SOURCES.yaml) (`redistributable: false` unless explicitly open-licensed).
 2. Insert commentary ranges into `tafasir` using `(tafsir_slug, tafsir_name, author_name, surah_id, ayah_from, ayah_to, content_html, source_attribution, source_url)`.
-3. Rebuild `tafasir_fts` with `tokenize = 'unicode61 remove_diacritics 2'` (`node scripts/setup_fts5.mjs`), register the slug in [`src/types/quran.ts`](../src/types/quran.ts), and run `npm test`.
+3. Run `node scripts/snapshot_local_raw_sources.mjs` to export a deterministic `chmod 444` JSONL snapshot under `raw/local-snapshots/` and update `corpus_provenance`, `manifests/raw.sha256`, and `SOURCES.yaml`.
+4. Rebuild `tafasir_fts` with `tokenize = 'unicode61 remove_diacritics 2'` (`node scripts/setup_fts5.mjs`), register the slug in [`src/types/quran.ts`](../src/types/quran.ts), and run `npm test`.
 
 ### 5.3 Exporting a Redistributable Public Database (`Tier A`)
 - Run `npm run db:export-public` (invoking [`scripts/export_redistributable_db.mjs`](../scripts/export_redistributable_db.mjs), or `node scripts/export_redistributable_db.mjs [output_path]`) to clone `data/quran_study.db` to `release/quran_study.public.db` (default), strip all `Tier D` (`redistributable = 0`) translations, `tafasir`, `surah_introductions`, and `urdu_irab_ahmedyar` rows, delete `redistributable = 0` entries from `corpus_provenance`, rebuild FTS5 (`rebuildFts5`), run `VACUUM`, and validate `verifySacredTextIntegrity` before publishing.

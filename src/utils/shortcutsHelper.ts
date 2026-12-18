@@ -122,19 +122,11 @@ export const SHORTCUT_DEFINITIONS: ShortcutDefinition[] = [
     descriptionUrdu: 'تقابلی اور لفظی تراجم کے موڈ پر جائیں'
   },
   {
-    id: 'mode_sarf',
-    nameUrdu: 'صرف موڈ (3)',
-    nameEn: 'Morphology Mode',
-    category: 'modes',
-    defaultKey: '3',
-    descriptionUrdu: 'صرفی ابواب، اوزان اور لغوی تجزیہ پر جائیں'
-  },
-  {
     id: 'mode_tafsir',
-    nameUrdu: 'تفسیر موڈ (4)',
+    nameUrdu: 'تفسیر موڈ (3)',
     nameEn: 'Tafsir Mode',
     category: 'modes',
-    defaultKey: '4',
+    defaultKey: '3',
     descriptionUrdu: 'معتمد تفاسیر اور شروح کے موڈ پر جائیں'
   }
 ];
@@ -158,7 +150,23 @@ export const getStoredCustomShortcuts = (): CustomShortcutsMap => {
   try {
     const raw = localStorage.getItem(CUSTOM_SHORTCUTS_STORAGE_KEY);
     if (!raw) return {};
-    return JSON.parse(raw) as CustomShortcutsMap;
+    const parsed = JSON.parse(raw) as CustomShortcutsMap;
+    const validIds = new Set(SHORTCUT_DEFINITIONS.map(d => d.id));
+    let mutated = false;
+    for (const id of Object.keys(parsed)) {
+      if (!validIds.has(id)) {
+        delete parsed[id];
+        mutated = true;
+      }
+    }
+    if (parsed.mode_tafsir === '4') {
+      delete parsed.mode_tafsir;
+      mutated = true;
+    }
+    if (mutated) {
+      localStorage.setItem(CUSTOM_SHORTCUTS_STORAGE_KEY, JSON.stringify(parsed));
+    }
+    return parsed;
   } catch {
     return {};
   }

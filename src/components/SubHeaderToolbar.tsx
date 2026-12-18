@@ -110,7 +110,7 @@ export const SubHeaderToolbar: React.FC<SubHeaderToolbarProps> = ({
   const currentSurah = surahs.find(s => s.id === currentSurahId);
   const versesCount = currentSurah?.verses_count || 1;
   const ayahNumbers = Array.from({ length: versesCount }, (_, i) => i + 1);
-  const isQuranOrSarf = activeMode === 'quran' || activeMode === 'mushaf' || activeMode === 'sarf' || activeMode === 'morphology';
+  const isMushafMode = activeMode === 'quran' || activeMode === 'mushaf';
 
   const [fastJumpText, setFastJumpText] = useState('');
   const [fastJumpError, setFastJumpError] = useState(false);
@@ -122,18 +122,18 @@ export const SubHeaderToolbar: React.FC<SubHeaderToolbarProps> = ({
     if (!raw) return;
 
     // Direct intro jump (e.g. "0-intro", "0", "intro", "تعارف", "مقدمہ") - only allowed in translation and tafsir modes
-    if (!isQuranOrSarf && (raw.toLowerCase() === '0-intro' || raw === '0' || raw.toLowerCase() === 'intro' || raw === 'تعارف' || raw === 'مقدمہ')) {
+    if (!isMushafMode && (raw.toLowerCase() === '0-intro' || raw === '0' || raw.toLowerCase() === 'intro' || raw === 'تعارف' || raw === 'مقدمہ')) {
       onSelectAyah(0);
       setFastJumpText('');
       setFastJumpError(false);
       return;
     }
 
-    const minAyah = isQuranOrSarf ? 1 : 0;
+    const minAyah = isMushafMode ? 1 : 0;
 
     // Check for e.g. 2:0-intro or 2:0
     const matchIntro = raw.match(/^(\d{1,3})[:\-/.\s](?:0-intro|0|intro|تعارف|مقدمہ)$/i);
-    if (matchIntro && !isQuranOrSarf) {
+    if (matchIntro && !isMushafMode) {
       const sId = parseInt(matchIntro[1], 10);
       if (sId >= 1 && sId <= 114) {
         onSelectAyah(0, sId);
@@ -279,7 +279,7 @@ export const SubHeaderToolbar: React.FC<SubHeaderToolbarProps> = ({
           <div className="btn-bar h-[26px] flex items-center rounded-md p-0.5">
             <button
               onClick={onPrevAyah}
-              disabled={currentSurahId === 1 && currentAyahNumber <= (isQuranOrSarf ? 1 : 0)}
+              disabled={currentSurahId === 1 && currentAyahNumber <= (isMushafMode ? 1 : 0)}
               title={navArrowMode === 'rtl' ? 'پچھلی آیت [→ / K]' : 'پچھلی آیت [← / J]'}
               aria-label="Previous Ayah"
               className="w-5 h-5 flex items-center justify-center rounded hover:bg-white dark:hover:bg-slate-900 disabled:opacity-30 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
@@ -294,7 +294,7 @@ export const SubHeaderToolbar: React.FC<SubHeaderToolbarProps> = ({
               aria-label="Select Ayah"
               className="bg-transparent text-slate-800 dark:text-slate-100 text-xs font-bold px-1.5 focus:outline-none cursor-pointer hover:text-[#0e7490] dark:hover:text-[#2ca4ab] transition-colors"
             >
-              {!isQuranOrSarf && (
+              {!isMushafMode && (
                 <option value={0} dir="rtl" className="dark:bg-slate-900 font-bold text-[#0e7490] dark:text-[#2ca4ab] font-mono">
                   0-intro
                 </option>
@@ -544,7 +544,7 @@ export const SubHeaderToolbar: React.FC<SubHeaderToolbarProps> = ({
           )}
 
           {/* 3. Tafsir Mode Controls: Focus Toggle, Expand/Collapse, Font Size, Settings */}
-          {(activeMode === 'tafseer' || activeMode === 'tafsir') && (
+          {activeMode === 'tafsir' && (
             <div className="flex items-center gap-1.5">
               {/* Single Focus Mode Toggle Icon */}
               {onSelectTafsirLayoutMode && (

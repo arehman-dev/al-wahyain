@@ -160,12 +160,32 @@ async function createWindow() {
   // Automated smoke test verification when ALWAHYAIN_SELF_TEST=1
   if (process.env.ALWAHYAIN_SELF_TEST === '1') {
     try {
+      const integrityRes = await fetch(`${backendInfo.url}/api/integrity`);
+      if (!integrityRes.ok) {
+        throw new Error(`/api/integrity returned status ${integrityRes.status}`);
+      }
+      const integrity = await integrityRes.json();
+      if (integrity?.ok !== true) {
+        throw new Error(`/api/integrity ok !== true: ${JSON.stringify(integrity)}`);
+      }
+
+      for (const dirEnv of ['AUDIO_DIR', 'FONTS_CACHE_DIR']) {
+        const dirPath = process.env[dirEnv];
+        if (!dirPath) {
+          throw new Error(`Missing required writable directory env: ${dirEnv}`);
+        }
+        fs.mkdirSync(dirPath, { recursive: true });
+        const probeFile = path.join(dirPath, '.probe');
+        fs.writeFileSync(probeFile, 'ok', 'utf-8');
+        fs.unlinkSync(probeFile);
+      }
+
       const res = await fetch(`${backendInfo.url}/api/surahs`);
       const surahs = await res.json();
       const bmRes = await fetch(`${backendInfo.url}/api/bookmarks`);
       const bookmarks = await bmRes.json();
       const fontRes = await fetch(`${backendInfo.url}/api/fonts/qcf_v2/p1.woff2`);
-      console.log(`[DESKTOP SELF-TEST PASSED] UI Loaded | Surahs: ${surahs.length} | Bookmarks: ${bookmarks.length} | QCF Font Status: ${fontRes.status} | URL: ${backendInfo.url}`);
+      console.log(`[DESKTOP SELF-TEST PASSED] UI Loaded | Integrity: ok | Writable Cache Dirs Verified | Surahs: ${surahs.length} | Bookmarks: ${bookmarks.length} | QCF Font Status: ${fontRes.status} | URL: ${backendInfo.url}`);
       setTimeout(() => app.quit(), 400);
     } catch (err) {
       console.error('[DESKTOP SELF-TEST FAILED]', err);
